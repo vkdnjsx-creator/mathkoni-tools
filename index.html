@@ -35,7 +35,7 @@ layout: null
 {% assign tool_files = site.static_files | sort: "path" %}
 {% for file in tool_files %}
 {% assign prefix = file.path | slice: 0, 7 %}
-{% if prefix == '/tools/' and file.extname == '.html' %}
+{% if prefix == '/tools/' and file.extname == '.html' and file.basename != 'special-alggagi' %}
 {% assign title = file.basename | replace: '-', ' ' | replace: '_', ' ' %}
 {% assign description = '도구 실행' %}
 {% if file.basename == 'eval-manager' %}{% assign title = '수행평가 관리' %}{% assign description = '일괄 채점 · 반별 평균 · 개별 결과표' %}{% endif %}

@@ -9,3 +9,10 @@
 - 첨부 v2의 한글 창 가시성 제어 worker 및 표시 모드 환경진단을 그대로 채택.
 - 사이트 ↔ PC 브리지의 /visible 선택 전달과 v2 버전 확인 추가. 키/Origin 인증 및 루프백 한정 유지.
 - 첨부 원본의 모의 한글 시험 결과를 참고했으나 실제 Windows 한글 가시성은 미검증.
+
+2026-12-18 이미지 지원 웹 업데이트
+- 최신 첨부의 이미지 PDF 변환, TIFF 디코딩, A4 배치 및 일괄 변환 코드를 웹 화면에 반영.
+- v2 PC 연동 도우미/설치 ZIP/인증 프로토콜 변경 없음. 이미지 변환은 브라우저에서 실행.
+- 지원 형식: JPG/JPEG/JPE/JFIF, PNG, BMP, GIF, WEBP, AVIF, ICO, TIF/TIFF. 디코더 지원 여부에 따름. HEIC/HEIF/SVG/RAW/BigTIFF 미지원.
+- 사이트 JavaScript 구문 검사, 실제 이미지 디코더(@napi-rs/canvas)+PDF 엔진+DOM/로컬 API 모의시험 통과: PNG/JPEG/BMP/WEBP/GIF/AVIF/ICO, 다중·회전 TIFF, JPEG 별칭, 손상 파일 거부, 미연결 이미지 변환·병합, 혼합 문서/이미지/PDF 순서 및 연동 인증 회귀 시험.
+- 생성 PDF 10쪽을 PyMuPDF로 렌더링하고 A4 페이지 크기, 가운데 배치·10mm 여백, 투명 이미지 흰 배경을 검사함. 실제 Windows 브라우저/한글 COM 출력은 미검증.

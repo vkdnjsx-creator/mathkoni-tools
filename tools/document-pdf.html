@@ -1,0 +1,139 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; frame-src blob: about:; connect-src http://127.0.0.1:49371; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<script src="../assets/entry-lock.js?v=2"></script>
+<script>
+(function(){
+ if(location.protocol==='file:')return;
+ function check(){
+  if(window.mathkoniEntry){window.mathkoniEntry.requireTool();return}
+  document.documentElement.style.visibility='hidden';
+  const url=new URL('../',location.href);
+  url.hash='tool='+encodeURIComponent('/tools/'+location.pathname.split('/').pop());
+  location.replace(url.href);
+ }
+ check();window.addEventListener('pageshow',check);window.addEventListener('storage',e=>{if(e.key===window.mathkoniEntry?.PREF&&!window.mathkoniEntry.allowed())check()});
+})();
+</script>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>문서 PDF 통합 도구</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#182334;font:14px/1.5 "Malgun Gothic","맑은 고딕",Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:1px solid #ccd5df;border-radius:7px;background:#fff;color:#263849;padding:8px 12px;font-weight:600}button:hover:not(:disabled){background:#edf4fa;border-color:#7197bd}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:#175b8b;color:white;border-color:#175b8b}button.primary:hover:not(:disabled){background:#104771}button.danger{color:#b53b43}header{background:#153b55;color:white;padding:23px 30px}header h1{font-size:25px;margin:0 0 5px;letter-spacing:-.6px}header p{margin:0;color:#d7e9f5}main{max-width:1240px;margin:auto;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px}.panel{background:#fff;border:1px solid #dce3ea;border-radius:12px;padding:20px;box-shadow:0 2px 8px #24354908}.upload{border:2px dashed #a8bbc9;border-radius:10px;background:#f6fafc;text-align:center;padding:25px 10px;cursor:pointer}.upload.over{background:#def0ff;border-color:#236a9e}.upload strong{display:block;font-size:17px;margin:4px 0;color:#184e73}.upload span{color:#687b88}.upload button{margin-top:13px}.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:20px 0 11px}.bar h2{font-size:17px;margin:0 auto 0 0}.list{display:flex;flex-direction:column;gap:8px}.item{border:1px solid #dde5ed;border-radius:9px;padding:11px;display:grid;grid-template-columns:30px 1fr;gap:4px 10px;align-items:center;background:#fff}.item.drag{opacity:.4}.grip{cursor:grab;color:#8396a7;font-size:18px;text-align:center}.file{min-width:0}.name{font-weight:700;word-break:break-all}.meta{display:flex;gap:7px;align-items:center;flex-wrap:wrap;font-size:12px;color:#66798a;margin-top:3px}.badge{background:#e9f2fa;color:#245d88;border-radius:4px;padding:2px 6px;font-size:11px;font-weight:bold}.good{background:#e5f4eb;color:#27734c}.warn{background:#fff2d8;color:#855815}.bad{background:#fce6e7;color:#a53136}.actions{grid-column:2;display:flex;gap:5px;flex-wrap:wrap;align-items:center}.actions button{font-size:12px;padding:5px 8px}.empty{padding:42px 10px;text-align:center;color:#778795;background:#f9fbfc;border:1px dashed #dce4ed;border-radius:8px}.side h2{font-size:18px;margin:0 0 15px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 16px}.stats div{background:#eff4f8;border-radius:7px;padding:10px 5px;text-align:center;color:#556b7e;font-size:12px}.stats b{display:block;font-size:22px;color:#153b55}.label{font-weight:bold;display:block;margin:12px 0 6px}input[type=text],select{padding:10px;width:100%;border:1px solid #cbd6df;border-radius:6px;background:#fff}.full{width:100%;margin-top:10px;padding:11px}.note{font-size:12px;color:#596c7d;line-height:1.65;margin:13px 0}.callout{background:#fff8ea;border:1px solid #f0d6a4;color:#70501b;padding:12px;border-radius:7px;font-size:12px;margin:12px 0}.status{white-space:pre-wrap;font-size:13px;padding:10px;background:#f0f5f9;border-radius:6px;margin-top:12px;overflow-wrap:anywhere}.error{color:#a52930;background:#ffebea}progress{width:100%;height:10px;margin-top:10px}footer{max-width:1240px;padding:0 24px 24px;margin:auto;font-size:12px;color:#697e8c}.modal{position:fixed;inset:0;background:#142132ab;display:flex;align-items:center;justify-content:center;padding:24px;z-index:9}.modal[hidden]{display:none}.dialog{width:min(100%,1000px);height:90vh;background:#fff;border-radius:10px;display:flex;flex-direction:column;overflow:hidden}.dialogbar{display:flex;align-items:center;gap:8px;padding:12px;background:#eff4f8}.dialogbar strong{flex:1;overflow-wrap:anywhere}.viewer{width:100%;flex:1;border:0;background:#ddd}.small{font-size:12px;color:#6a7c8c}.spacer{flex:1}.upbox{display:none}@media(max-width:850px){main{grid-template-columns:1fr;padding:12px}header{padding:20px} .panel{padding:14px}}
+.bridge-box{border:1px solid #d5e0eb;border-radius:10px;padding:13px;background:#f7fafc;margin-bottom:15px}.bridge-head{display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap}.bridge-head strong{font-size:14px}.button-link{font-size:12px;color:#175b8b;font-weight:700;text-decoration:none;border:1px solid #b5c9da;border-radius:6px;padding:5px 8px;background:white}.button-link:hover{background:#e7f2fc}.bridge-box details{margin:12px 0}.bridge-box summary{cursor:pointer;font-weight:600;color:#244c69;font-size:13px}.setup{margin:8px 0;padding-left:20px;font-size:12px;color:#415a70}.setup li{margin:5px 0}.bridge-box input{font:inherit;padding:9px;width:100%;border:1px solid #cbd6df;border-radius:6px}.bridge-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.bridge-actions button{flex:1;font-size:12px}.connected{background:#e5f4eb;color:#27734c}.bridge-box .status{font-size:12px;margin-top:8px}
+</style></head><body><header><h1>문서 PDF 통합 도구</h1><p>HWP · HWPX · ODT · PDF를 원하는 순서대로 하나의 PDF로 저장합니다.</p></header>
+<main><section class="panel"><div id="drop" class="upload" tabindex="0" role="button" aria-label="문서 추가"><strong>파일을 이곳에 끌어 놓으세요</strong><span>HWP, HWPX, ODT, PDF 여러 파일 동시 선택 가능</span><br><button id="pick">파일 추가</button><input id="files" type="file" accept=".hwp,.hwpx,.odt,.pdf" multiple hidden></div>
+<div class="bar"><h2>병합 순서</h2><button id="sort">파일명순</button><button id="clear" class="danger">전체 삭제</button></div>
+<div class="small" style="margin-bottom:9px">위에서 아래 순서로 PDF가 구성됩니다. 드래그 또는 ↑ ↓ 버튼으로 이동하세요.</div><div id="list" class="list"></div></section>
+<aside class="panel side"><h2>변환 및 저장</h2><div class="stats"><div><b id="n">0</b>등록 문서</div><div><b id="ready">0</b>PDF 준비</div><div><b id="pages">0</b>확정 페이지</div></div>
+<section class="bridge-box" aria-label="PC 연동">
+<div class="bridge-head"><strong>내 PC 연동 도우미</strong><a class="button-link" href="../downloads/mathkoni-pdf-bridge.zip" download>Windows 설치 ZIP</a></div>
+<div class="status" id="connection" role="status" aria-live="polite">PC 연동 확인 중…</div>
+<details id="pairing"><summary>최초 설치 및 연결 설정</summary>
+<ol class="setup"><li>ZIP을 내려받아 모두 압축을 풀고 <b>install.cmd</b>를 실행합니다.</li><li>설치 완료 후 생성된 연동 키를 아래에 붙여넣습니다.</li><li>Chrome/Edge의 로컬 네트워크 접근 요청을 허용합니다.</li></ol>
+<label for="pairKey" class="label">PC 연동 키 (64자리)</label>
+<input id="pairKey" type="password" placeholder="설치 후 표시된 키 붙여넣기" autocomplete="off" spellcheck="false" maxlength="64">
+<p class="small">개인 PC와 브라우저 프로필에서만 연결하세요. 키는 자료 백업에 포함되지 않습니다.</p>
+</details>
+<div class="bridge-actions"><button id="connect" type="button">연결 확인</button><button id="disconnect" type="button" class="danger">연결 해제</button></div>
+</section><label class="label">문서 출력 방식</label><select id="mode"><option value="auto">원본 프로그램 PDF 자동 출력</option><option value="safe">직접 인쇄 PDF 연결</option></select>
+<div id="modehelp" class="callout"></div><button class="full primary" id="convert">전체 문서 일괄 PDF 출력</button><div class="small" style="margin-top:6px">이미 준비된 PDF는 유지하고, 나머지는 원본 문서 프로그램으로 일괄 출력합니다.</div>
+<label class="label" for="outname">저장 파일명</label><input type="text" id="outname" value="통합문서.pdf">
+<button id="merge" class="primary full">통합 PDF 저장</button><button id="inspect" class="full">통합 PDF 미리보기 / 인쇄</button>
+<progress id="progress" hidden></progress><div id="status" class="status" role="status" aria-live="polite">파일을 추가해 주세요.</div><div class="note">PDF는 원래 페이지 크기와 순서를 유지합니다. HWP·HWPX는 설치된 한컴오피스, ODT는 LibreOffice Writer 자체의 PDF 출력을 사용합니다. 글자 추출이나 이미지 재구성은 하지 않습니다. PC에 원본 글꼴이 설치되어 있어야 하며 출력 결과는 확인하세요.</div></aside></main>
+<footer>문서는 내 브라우저와 PC 내부에서만 처리합니다. 서버로 등록 문서를 보내지 않습니다. 창을 닫으면 등록 목록이 사라집니다. Chrome 또는 Edge 최신 버전을 권장합니다.</footer>
+<div id="modal" class="modal" hidden><div class="dialog"><div class="dialogbar"><strong id="previewTitle"></strong><button id="openPreview">새 탭 / 인쇄(Ctrl+P)</button><button id="savePreview">PDF 저장</button><button id="close">닫기</button></div><iframe class="viewer" id="viewer" title="PDF 미리보기"></iframe></div></div><input id="replace" type="file" accept=".pdf,application/pdf" hidden>
+<script src="../assets/pdf-merge-lib-01.js"></script><script src="../assets/pdf-merge-lib-02.js"></script><script src="../assets/pdf-merge-lib-03.js"></script><script src="../assets/pdf-merge-lib-04.js"></script><script src="../assets/pdf-merge-lib-05.js"></script><script src="../assets/pdf-merge-lib-06.js"></script><script src="../assets/pdf-merge-lib-07.js"></script><script src="../assets/pdf-merge-lib-08.js"></script><script src="../assets/pdf-merge-lib-09.js"></script><script src="../assets/pdf-merge-lib-10.js"></script><script>
+const $=id=>document.getElementById(id), list=$('list'); let entries=[],seq=0,busy=false,replaceId=null,dragId=null,previewURL=null,previewBytes=null,previewName='';
+const {PDFDocument}=PDFLib;
+const size=n=>n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
+const extension=f=>f.name.split('.').pop().toLowerCase();
+const status=(s,err=false)=>{$('status').textContent=s;$('status').classList.toggle('error',err)};
+function control(label,fn,cls=''){let b=document.createElement('button');b.textContent=label;b.className=cls;b.disabled=busy;b.onclick=e=>{e.stopPropagation();fn()};return b}
+function render(){list.replaceChildren();if(!entries.length){let el=document.createElement('div');el.className='empty';el.textContent='등록된 문서가 없습니다.';list.append(el)}
+entries.forEach((e,i)=>{let el=document.createElement('div');el.className='item';el.draggable=!busy;el.dataset.id=e.id;
+el.ondragstart=ev=>{dragId=e.id;ev.dataTransfer.setData('text/plain',String(e.id));el.classList.add('drag')};el.ondragend=()=>{el.classList.remove('drag');dragId=null};el.ondragover=ev=>{if(dragId!==null)ev.preventDefault()};el.ondrop=ev=>{if(dragId===null||busy)return;ev.preventDefault();let from=entries.findIndex(x=>x.id===dragId);if(from>=0&&from!==i){entries.splice(i,0,entries.splice(from,1)[0]);render()}dragId=null};
+let g=document.createElement('div');g.className='grip';g.textContent='⠿ '+(i+1);let f=document.createElement('div');f.className='file';let n=document.createElement('div');n.className='name';n.textContent=e.original.name;let m=document.createElement('div');m.className='meta';let b=document.createElement('span');b.className='badge';b.textContent=e.type.toUpperCase();m.append(b);let s=document.createElement('span');s.textContent=size(e.original.size);m.append(s);let badge=document.createElement('span');badge.className='badge '+(e.pdf?'good':e.error?'bad':'warn');badge.textContent=e.pdf?(e.approx?(e.type==='hwp'?'글자 추출 · ':'간편 변환 · '):e.type==='pdf'?'원본 PDF · ':e.native?'원본 출력 · ':'인쇄 PDF · ')+e.count+'쪽'+(e.warnings?' · 그림 누락 가능':''):e.error?'변환 확인 필요':'PDF 준비 필요';m.append(badge);f.append(n,m);let a=document.createElement('div');a.className='actions';
+let up=control('↑',()=>move(i,-1)),dn=control('↓',()=>move(i,1));up.disabled=busy||i===0;dn.disabled=busy||i===entries.length-1;a.append(up,dn);
+if(e.pdf){a.append(control('미리보기',()=>showPreview(e.pdf,e.original.name.replace(/\.[^.]+$/,'.pdf'))),control('개별 PDF 저장',()=>download(e.pdf,e.original.name.replace(/\.[^.]+$/,'.pdf'))))}
+if(e.type!=='pdf'){a.append(control('원본 PDF 출력',()=>run(async()=>{await convert(e);status('원본 프로그램 PDF 출력 완료. 미리보기에서 확인하세요.')})),control('인쇄 PDF 연결',()=>{replaceId=e.id;$('replace').click()}),control('원본 받기',()=>download(e.original,e.original.name)))}
+a.append(control('삭제',()=>{entries=entries.filter(x=>x!==e);render()},'danger'));el.append(g,f,a);list.append(el)});
+$('n').textContent=entries.length;$('ready').textContent=entries.filter(e=>e.pdf).length;$('pages').textContent=entries.reduce((s,e)=>s+(e.count||0),0);for(let id of ['pick','files','sort','clear','mode','outname','convert','merge','inspect'])$(id).disabled=busy||(['sort','clear','merge','inspect'].includes(id)&&!entries.length)||(id==='convert'&&!entries.some(e=>!e.pdf&&e.type!=='pdf'));updateConnectionUI()}
+function move(i,step){if(i+step<0||i+step>=entries.length)return;[entries[i],entries[i+step]]=[entries[i+step],entries[i]];render()}
+async function run(fn){if(busy)return;busy=true;render();$('progress').hidden=false;try{await fn()}catch(e){status('처리 실패: '+(e.message||e),true)}finally{busy=false;$('progress').hidden=true;$('progress').removeAttribute('value');render()}}
+async function pdfCount(bytes){const p=await PDFDocument.load(bytes);if(!p.getPageCount())throw Error('페이지가 없는 PDF입니다.');return p.getPageCount()}
+async function addFiles(files){await run(async()=>{let failed=[];for(let f of files){let type=extension(f);if(!['pdf','odt','hwpx','hwp'].includes(type)){failed.push(f.name+' (지원하지 않는 형식)');continue}let e={id:++seq,original:f,type,pdf:null,count:0};entries.push(e);if(type==='pdf'){try{let bytes=new Uint8Array(await f.arrayBuffer());e.count=await pdfCount(bytes);e.pdf=bytes}catch(err){e.error=String(err.message);failed.push(f.name+' (PDF 읽기 실패)')}}render()}status(failed.length?'확인 필요: '+failed.join('\n'):'등록 완료. 문서 순서와 PDF 준비 상태를 확인하세요.',!!failed.length)})}
+$('pick').onclick=e=>{e.stopPropagation();$('files').click()};$('drop').onclick=()=>{if(!busy)$('files').click()};$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!busy)$('files').click()}};$('files').onchange=()=>{let a=[...$('files').files];$('files').value='';addFiles(a)};
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};$('drop').ondragleave=()=> $('drop').classList.remove('over');$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');if(!busy)addFiles([...e.dataTransfer.files])};
+$('sort').onclick=()=>{entries.sort((a,b)=>a.original.name.localeCompare(b.original.name,'ko',{numeric:true,sensitivity:'base'}));render()};$('clear').onclick=()=>{if(confirm('등록한 문서를 모두 삭제할까요?')){entries=[];render();status('파일을 추가해 주세요.')}};
+$('replace').onchange=()=>{let f=$('replace').files[0];$('replace').value='';let e=entries.find(x=>x.id===replaceId);if(!f||!e)return;run(async()=>{let b=new Uint8Array(await f.arrayBuffer());let count=await pdfCount(b);e.pdf=b;e.count=count;e.approx=false;e.native=false;e.warnings=0;e.error=null;status(e.original.name+'에 인쇄 PDF를 연결했습니다.')})};
+function modeHelp(){$('modehelp').textContent=$('mode').value==='safe'?'원본 프로그램에서 PDF로 인쇄한 뒤 ‘인쇄 PDF 연결’을 누르세요.':'연결된 PC의 한글·LibreOffice가 원본 파일을 PDF로 출력합니다. 작업 중인 한글 문서를 먼저 저장하고 닫아 주세요. 보안 확인창은 요청한 파일인지 확인하고 승인하세요.'}$('mode').onchange=modeHelp;modeHelp();
+const BRIDGE_URL='http://127.0.0.1:49371';
+const BRIDGE_ORIGIN='https://vkdnjsx-creator.github.io';
+const BRIDGE_KEY='mathkoni-pdf-bridge-key-v1';
+const keyValid=k=>/^[0-9a-f]{64}$/.test(k);
+let connected=false,checking=false,pairKey='';
+try{pairKey=localStorage.getItem(BRIDGE_KEY)||''}catch{}
+if(!keyValid(pairKey))pairKey='';
+function connectionStatus(message,kind=''){const el=$('connection');el.textContent=message;el.classList.toggle('connected',kind==='good');el.classList.toggle('error',kind==='error');}
+function updateConnectionUI(){
+ $('connect').disabled=busy||checking;$('disconnect').disabled=busy||checking||!pairKey;
+ $('pairKey').disabled=busy||checking;
+}
+async function localRequest(path,key,options={}){
+ if(!window.mathkoniEntry?.allowed())throw Error('먼저 교사업무지원 사이트에 로그인하세요.');
+ if(location.origin!==BRIDGE_ORIGIN)throw Error('교사업무지원 공식 HTTPS 사이트에서만 PC를 연결할 수 있습니다.');
+ if(!keyValid(key))throw Error('먼저 설치 후 PC 연동 키를 등록하세요.');
+ return fetch(BRIDGE_URL+path,{...options,mode:'cors',credentials:'omit',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',targetAddressSpace:'loopback',headers:{...options.headers,'X-Mathkoni-Key':key}});
+}
+async function checkConnection(candidate=pairKey,save=false){
+ if(checking)return false;
+ if(!keyValid(candidate)){connected=false;connectionStatus('미연결 · PDF 병합은 바로 사용 가능합니다.');$('pairing').open=true;return false;}
+ checking=true;connected=false;updateConnectionUI();
+ connectionStatus('PC 연동 확인 중… 브라우저의 로컬 네트워크 접근 요청을 확인하세요.');
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+ try{
+  const r=await localRequest('/health',candidate,{signal:controller.signal});
+  if(r.status===403)throw Error('PC 연동 키가 일치하지 않습니다. 설치 폴더의 key.cmd를 실행해 다시 확인하세요.');
+  if(!r.ok||await r.text()!=='mathkoni-pdf-bridge-v1')throw Error('올바른 연동 도우미가 응답하지 않습니다.');
+  pairKey=candidate;connected=true;
+  if(save){try{localStorage.setItem(BRIDGE_KEY,pairKey)}catch{connectionStatus('연결됨 · 브라우저가 키 저장을 허용하지 않아 다음 접속 시 다시 입력해야 합니다.','good');return true}}
+  $('pairKey').value='';$('pairing').open=false;
+  connectionStatus('● 연결됨 · 이 PC에서 원본 문서 PDF 자동 출력 가능','good');return true;
+ }catch(err){
+  connected=false;$('pairing').open=true;
+  const detail=err.name==='AbortError'||err instanceof TypeError?'도우미 실행 상태와 브라우저의 로컬 네트워크 접근 권한을 확인한 뒤 다시 연결하세요. (start.cmd로 수동 시작 가능)':err.message;
+  connectionStatus('미연결 · '+detail+' PDF 병합은 사용 가능합니다.','error');return false;
+ }finally{clearTimeout(timer);checking=false;updateConnectionUI();render()}
+}
+$('connect').onclick=()=>{let candidate=$('pairKey').value.trim().toLowerCase()||pairKey;if(!keyValid(candidate)){connectionStatus('설치 후 생성된 64자리 PC 연동 키를 입력하세요.','error');$('pairing').open=true;return}checkConnection(candidate,true)};
+$('disconnect').onclick=()=>{pairKey='';connected=false;try{localStorage.removeItem(BRIDGE_KEY)}catch{}$('pairKey').value='';$('pairing').open=true;connectionStatus('연결 해제 · 이 브라우저에 저장된 연동 키를 삭제했습니다.');render()};
+if(pairKey)checkConnection();else{connectionStatus('미연결 · PDF 병합은 바로 사용 가능합니다.');$('pairing').open=true;}
+function download(data,name){let blob=data instanceof Blob?data:new Blob([data],{type:'application/pdf'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function outputName(){return ($('outname').value.trim().replace(/[\\/:*?"<>|]/g,'_')||'통합문서').replace(/\.pdf$/i,'')+'.pdf'}
+function showPreview(bytes,name){if(previewURL)URL.revokeObjectURL(previewURL);previewBytes=bytes;previewName=name;previewURL=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));$('previewTitle').textContent=name;$('viewer').src=previewURL;$('modal').hidden=false}
+$('openPreview').onclick=()=>{if(previewURL)window.open(previewURL,'_blank','noopener')};$('savePreview').onclick=()=>{if(previewBytes)download(previewBytes,previewName)};$('close').onclick=()=>{$('modal').hidden=true;$('viewer').src='about:blank'};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)$('close').click()});
+async function merge(preview){if(!entries.length)return;await run(async()=>{if($('mode').value==='auto'){let failures=[];for(let e of entries){if(!e.pdf&&e.type!=='pdf'){try{await convert(e)}catch(err){failures.push(e.original.name+': '+err.message)}}}if(failures.length)throw Error('원본 출력 실패:\n'+failures.join('\n')+'\n실패한 문서는 인쇄 PDF 연결로 보완할 수 있습니다.')}let missing=entries.filter(e=>!e.pdf);if(missing.length)throw Error('아직 PDF가 준비되지 않은 문서:\n'+missing.map(e=>e.original.name).join('\n')+'\n인쇄 PDF를 연결하거나 원본 PDF 출력을 실행하세요.');let merged=await PDFDocument.create();for(let i=0;i<entries.length;i++){let e=entries[i];status('병합 중 '+(i+1)+'/'+entries.length+' · '+e.original.name);let doc=await PDFDocument.load(e.pdf);for(let page of await merged.copyPages(doc,doc.getPageIndices()))merged.addPage(page)}let bytes=await merged.save();let name=outputName();status('완료 · '+entries.length+'개 문서, '+merged.getPageCount()+'쪽'+(entries.some(e=>e.approx)?'\n간편 변환 문서가 포함되어 있으므로 미리보기를 확인하세요.':''));if(preview)showPreview(bytes,name);else download(bytes,name)})}
+$('merge').onclick=()=>merge(false);$('inspect').onclick=()=>merge(true);$('convert').onclick=()=>run(async()=>{let targets=entries.filter(e=>!e.pdf&&e.type!=='pdf');if(!connected&&!await checkConnection())throw Error('PC 연동 도우미를 설치하고 연결 확인을 누르세요. 직접 인쇄 PDF 연결도 가능합니다.');let errors=[];$('progress').max=targets.length;$('progress').value=0;for(let e of targets){try{await convert(e)}catch(err){errors.push(e.original.name+': '+err.message)}finally{$('progress').value++}}status(errors.length?'일괄 변환 중 일부 실패:\n'+errors.join('\n'):'일괄 원본 PDF 출력 완료. 개별 PDF 저장 또는 통합 PDF 저장을 이용하세요.',!!errors.length)});
+async function convert(e){
+ if(!connected&&!await checkConnection())throw Error('PC 연동 도우미가 연결되지 않았습니다. 연결 확인을 누르거나 직접 인쇄 PDF를 연결하세요.');
+ if(e.type==='pdf')return;
+ status('원본 프로그램 PDF 출력 중 · '+e.original.name+'\n한글 보안 확인창이 표시되면 해당 문서 접근을 승인해 주세요.');
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),210000);
+ try{
+   if(e.original.size>209715200)throw Error('200MB 이하의 원본 문서만 변환할 수 있습니다.');
+   const response=await localRequest('/convert/'+e.type,pairKey,{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:e.original,signal:controller.signal});
+   if(response.status===403){connected=false;connectionStatus('연동 키를 다시 확인하세요.','error');throw Error('PC 연동 인증 실패')}
+   if(!response.ok)throw Error(await response.text());
+   const bytes=new Uint8Array(await response.arrayBuffer());
+   const count=await pdfCount(bytes);
+   e.pdf=bytes;e.count=count;e.approx=false;e.native=true;e.warnings=0;e.error=null;render();
+ }catch(err){
+   if(err.name==='AbortError')err=new Error('응답 대기 시간(3분 30초)을 초과했습니다. 도우미 창과 문서 프로그램의 확인창을 확인하세요.');
+   else if(err instanceof TypeError){connected=false;connectionStatus('미연결 · 도우미 실행 및 접근 권한을 확인하세요.','error');err=new Error('PC 도우미 연결이 끊겼습니다. 연결 확인을 다시 누르세요.');}
+   e.error=err.message;throw err
+ }finally{clearTimeout(timer)}
+}
+
+render();
+
+</script></body></html>

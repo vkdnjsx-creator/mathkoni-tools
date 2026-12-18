@@ -1,8 +1,17 @@
 ﻿param([Parameter(Mandatory=$true)][ValidateSet('hwp','hwpx','odt')][string]$Extension,
-[Parameter(Mandatory=$true)][string]$WorkFolder)
+[Parameter(Mandatory=$true)][string]$WorkFolder,
+[switch]$ShowHancomWindow)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 . (Join-Path $PSScriptRoot 'document-format.ps1')
+function Set-HancomWindowVisibility([object]$Hwp, [bool]$Show) {
+    try {
+        $windows = $Hwp.XHwpWindows
+        for($i=0; $i -lt $windows.Count; $i++) { $windows.Item($i).Visible = $Show }
+    } catch {
+        try { $Hwp.XHwpWindows.Item(0).Visible = $Show } catch {}
+    }
+}
 function Find-LibreOffice {
     $candidates = @()
     foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
@@ -25,7 +34,7 @@ function Convert-Native([string]$ext, [string]$folder) {
         $detected = Get-HancomInput $inputFile $folder
         try {
             $hwp = New-Object -ComObject HWPFrame.HwpObject -ErrorAction Stop
-            try { $hwp.XHwpWindows.Item(0).Visible = $true } catch {}
+            Set-HancomWindowVisibility $hwp ([bool]$ShowHancomWindow)
             # Do not disable Hancom's security prompts or install security modules.
             # Temporary source copy only; original is never opened for modification.
             # Empty format asks Hancom to inspect the document, rather than trusting its suffix.
@@ -34,6 +43,8 @@ function Convert-Native([string]$ext, [string]$folder) {
                 $opened = $hwp.Open($detected.Path, $detected.Format, '')
             }
             if ($opened -eq $false) { throw ('한글에서 문서를 열지 못했습니다. 감지 형식: '+$detected.Format+'. 한글에서 직접 열리는지와 보안 확인창을 확인하세요.') }
+            # Opening a document can create a new window; apply the selected visibility again.
+            Set-HancomWindowVisibility $hwp ([bool]$ShowHancomWindow)
             $saved = $hwp.SaveAs($output, 'PDF', '')
             if ($saved -eq $false) { throw '한글의 PDF 저장이 실패했습니다. 한글 버전과 PDF 출력 상태를 확인하세요.' }
         } catch { throw ('한컴오피스 PDF 출력 실패: ' + $_.Exception.Message + '') }

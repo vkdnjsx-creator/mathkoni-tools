@@ -41,7 +41,7 @@ function Send-Response($stream, [int]$code, [string]$type, [byte[]]$bytes) {
 function Send-Text($stream, [int]$code, [string]$msg) {
     Send-Response $stream $code 'text/plain; charset=utf-8' ($utf8.GetBytes($msg))
 }
-function Convert-Native([string]$ext, [string]$folder) {
+function Convert-Native([string]$ext, [string]$folder, [switch]$ShowHancomWindow) {
     $worker = Join-Path $PSScriptRoot 'convert-worker.ps1'
     $isWindowsHost = [Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT
     $psExe = if ($PSVersionTable.PSEdition -eq 'Desktop') { Join-Path $PSHOME 'powershell.exe' } else { (Get-Process -Id $PID).Path }
@@ -49,6 +49,7 @@ function Convert-Native([string]$ext, [string]$folder) {
     $safeWorker = $worker.Replace("'", "''")
     $safeFolder = $folder.Replace("'", "''")
     $code = "& '$safeWorker' -Extension '$ext' -WorkFolder '$safeFolder'"
+    if ($ShowHancomWindow) { $code += ' -ShowHancomWindow' }
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
     $workerArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand',$encoded)
     if ($isWindowsHost) { $workerArgs = @('-STA') + $workerArgs }
@@ -118,8 +119,9 @@ try {
             if ($headers['origin'] -cne $siteOrigin) { Send-Text $stream 403 'Invalid origin'; continue }
             $CORSEnabled = $true
             $isHealth = $path -ceq '/health'
-            $isConvert = $path -cmatch '^/convert/(hwp|hwpx|odt)$'
+            $isConvert = $path -cmatch '^/convert/(hwp|hwpx|odt)(/visible)?$'
             $ext = if ($isConvert) { $Matches[1] } else { '' }
+            $showHancomWindow = $isConvert -and ($ext -in @('hwp','hwpx')) -and ($Matches[2] -ceq '/visible')
             if (!$isHealth -and !$isConvert) { Send-Text $stream 404 'Not found'; continue }
             if ($method -ceq 'OPTIONS') {
                 $expected = if ($isHealth) { 'GET' } else { 'POST' }
@@ -132,7 +134,7 @@ try {
             }
             if (!(Test-Key $headers['x-mathkoni-key'])) { Send-Text $stream 403 'Invalid pairing key'; continue }
             if ($isHealth -and $method -ceq 'GET') {
-                Send-Text $stream 200 'mathkoni-pdf-bridge-v1'; continue
+                Send-Text $stream 200 'mathkoni-pdf-bridge-v2'; continue
             }
             if (!$isConvert -or $method -cne 'POST') { Send-Text $stream 404 'Not found'; continue }
             if ($headers['content-type'] -cne 'application/octet-stream' -or $headers.ContainsKey('transfer-encoding')) {
@@ -150,7 +152,7 @@ try {
                 while($remaining -gt 0){$got=$stream.Read($data,0,[int][Math]::Min($remaining,$data.Length));if($got -le 0){throw 'File upload interrupted'};$fs.Write($data,0,$got);$remaining-=$got}
             }finally{$fs.Dispose()}
             Write-Host ("Converting " + $ext.ToUpperInvariant() + "...") -ForegroundColor Cyan
-            [byte[]]$pdf=Convert-Native $ext $folder
+            [byte[]]$pdf=Convert-Native $ext $folder -ShowHancomWindow:$showHancomWindow
             Send-Response $stream 200 'application/pdf' $pdf
             Write-Host 'PDF output completed.' -ForegroundColor Green
         } catch {

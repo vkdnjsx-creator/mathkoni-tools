@@ -42,7 +42,7 @@ function Start-Bridge {
     throw '도우미 시작을 확인하지 못했습니다. 학교 PC 실행 정책을 확인하세요.'
 }
 if ($Action -eq 'Install'){
-    Write-Host 'mathkoni 교사업무지원 - 문서 PDF 연동 도우미' -ForegroundColor Cyan
+    Write-Host 'mathkoni 교사업무지원 - 문서 PDF 연동 도우미 v2 (한글 창 숨김)' -ForegroundColor Cyan
     Write-Host '현재 Windows 사용자에만 설치됩니다. Windows 로그인 시 백그라운드에서 시작하며 127.0.0.1 주소만 사용합니다.'
     Write-Host '관리자 권한은 필요하지 않습니다. 한컴오피스(HWP/HWPX) 및 LibreOffice(ODT)는 별도로 설치되어 있어야 합니다.'
     Write-Host '학교에서 허용하는 PC에서만 설치하세요. 실행 정책은 이 PowerShell 프로세스에만 적용되며 조직 정책을 수정하지 않습니다.'

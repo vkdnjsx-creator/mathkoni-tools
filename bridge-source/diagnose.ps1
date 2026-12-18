@@ -18,6 +18,7 @@ function Convert-Native([string]$ext, [string]$folder) {
     $safeWorker = $worker.Replace("'", "''")
     $safeFolder = $folder.Replace("'", "''")
     $code = "& '$safeWorker' -Extension '$ext' -WorkFolder '$safeFolder'"
+    $code += ' -ShowHancomWindow'
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
     $workerArgs = @('-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand',$encoded)
     if ($isWindowsHost) { $workerArgs = @('-STA') + $workerArgs }

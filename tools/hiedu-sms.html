@@ -181,7 +181,7 @@
                 <canvas id="ocrCanvas" aria-label="일지 사진과 인식 범위"></canvas>
             </details>
             <div id="ocrReview" hidden>
-                <p class="ocr-note">원본 칸을 보며 학번을 수정하세요. 한 칸에 여러 학생은 공백으로 구분하고, 확인한 칸만 체크하면 됩니다. 학생을 선택하지 않은 상태로 시작합니다. 같은 학번은 한 명으로 추가됩니다.</p>
+                <p class="ocr-note">원본 칸을 보며 학번을 수정하세요. 뒷자리 번호만 입력해도 해당 학반의 학번으로 연결됩니다. 여러 학생은 공백으로 구분하고, 확인한 칸만 체크하세요. 학생을 선택하지 않은 상태로 시작합니다. 같은 학번은 한 명으로 추가됩니다.</p>
                 <div class="ocr-actions">
                     <button id="ocrShowAll" class="info">빈 칸도 보기</button>
                     <button id="ocrSelectNone" class="info">전체 선택 해제</button>
@@ -542,6 +542,6 @@
     }
 </script>
 <script src="../assets/ocr/tesseract.min.js" defer></script>
-<script src="../assets/hiedu-ocr.js?v=1" defer></script>
+<script src="../assets/hiedu-ocr.js?v=2" defer></script>
 </body>
 </html>

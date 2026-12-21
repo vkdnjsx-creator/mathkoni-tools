@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script src="../assets/entry-lock.js?v=2"></script>
 <script>
 (function(){
@@ -79,23 +79,6 @@
             opacity: 0; transition: opacity 0.3s ease-in-out;
             margin-left: 10px;
         }
-        #ocrPanel { border:1px solid #c9d9ee; background:#f7faff; padding:15px; border-radius:8px; margin:12px 0 20px; }
-        #ocrPanel h3 {margin:0 0 7px; font-size:17px; color:#174b85;}
-        .ocr-actions {display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0;}
-        #ocrPanel button:disabled {opacity:.48; cursor:not-allowed;}
-        #ocrStatus {font-size:13px; color:#214766; white-space:pre-wrap; margin:8px 0;}
-        #ocrCanvas {display:block; max-width:100%; height:auto; cursor:crosshair; border:1px solid #bac8d9; background:#fff; touch-action:manipulation; margin:auto;}
-        #ocrPhotoRegion {margin-top:8px;}
-        #ocrGrid {overflow:auto; max-height:560px; margin-top:10px;}
-        #ocrGrid table {min-width:640px; margin-top:0; }
-        #ocrGrid th {position:sticky; top:0; z-index:1;}
-        #ocrGrid img {width:100%; max-height:90px; object-fit:contain; background:white;}
-        #ocrGrid td {padding:5px; vertical-align:middle; font-size:12px;}
-        #ocrGrid .ocr-match {text-align:left; line-height:1.5; word-break:keep-all;}
-        #ocrGrid .ocr-uncertain {color:#9a3412; font-weight:bold;}
-        #ocrGrid .ocr-ok {color:#17643a;}
-        #ocrProgress {width:100%; height:10px; accent-color:#0056b3;}
-        .ocr-note {font-size:12px; color:#526579; line-height:1.55; margin:7px 0;}
     </style>
 </head>
 <body>
@@ -163,34 +146,6 @@
             <button class="warning" onclick="toggleTargetBatchInput()">+ 학생 정보 엑셀 일괄 추가 (열기/닫기)</button>
         </div>
         
-        <section id="ocrPanel" aria-labelledby="ocrHeading">
-            <h3 id="ocrHeading">📷 등교 맞이 일지 사진 인식</h3>
-            <p class="ocr-note">학번이 적힌 일지 사진을 선택하면 표와 숫자를 읽고 기초 데이터에서 학생을 찾습니다. 사진과 인식 내용은 서버에 전송하지 않습니다. 손글씨·취소선은 오인식할 수 있어 원본 대조 후 직접 선택해 주세요.</p>
-            <div class="ocr-actions">
-                <label for="ocrFile" style="display:inline-block;background:#0056b3;color:#fff;border-radius:4px;padding:9px 13px;cursor:pointer;font-size:13px">사진 선택 / 촬영</label>
-                <input id="ocrFile" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0;" />
-                <button id="ocrRun" disabled>다시 인식</button>
-                <button id="ocrCorners" disabled>표 모서리 조정</button>
-                <button id="ocrCancel" class="warning" disabled>인식 중지</button>
-                <button id="ocrClear" class="danger" disabled>사진 지우기</button>
-            </div>
-            <div id="ocrStatus" role="status" aria-live="polite">JPG, PNG, WEBP 등 이미지 파일 지원 · 표 전체가 보이도록 촬영하세요.</div>
-            <progress id="ocrProgress" max="1" value="0" hidden></progress>
-            <details id="ocrPhotoRegion" hidden><summary>사진 및 표 인식 범위 보기</summary>
-                <p class="ocr-note">파란 점은 학생 기록 영역의 네 모서리입니다. 조정 시 <b>1-1 행 왼쪽 위 → 오른쪽 위 → 3-7 행 오른쪽 아래 → 왼쪽 아래</b> 순서로 클릭하세요. 제목과 헤더는 제외합니다.</p>
-                <canvas id="ocrCanvas" aria-label="일지 사진과 인식 범위"></canvas>
-            </details>
-            <div id="ocrReview" hidden>
-                <p class="ocr-note">원본 칸을 보며 학번을 수정하세요. 뒷자리 번호만 입력해도 해당 학반의 학번으로 연결됩니다. 여러 학생은 공백으로 구분하고, 확인한 칸만 체크하세요. 학생을 선택하지 않은 상태로 시작합니다. 같은 학번은 한 명으로 추가됩니다.</p>
-                <div class="ocr-actions">
-                    <button id="ocrShowAll" class="info">빈 칸도 보기</button>
-                    <button id="ocrSelectNone" class="info">전체 선택 해제</button>
-                    <button id="ocrApply" class="success">확인된 대상 추가 (0)</button>
-                </div>
-                <div id="ocrGrid"></div>
-            </div>
-        </section>
-
         <div id="targetBatchInputArea" class="batch-area">
             <p class="help-text">이름과 학번의 순서에 관계없이 자동 인식합니다. 엑셀 복사·붙여넣기도 가능합니다.<br>
                 예: <b>1205 김민수 / 김민수 1205 / 1 2 5 김민수 / 김민수 1학년 2반 5번 / 김민수</b><br>
@@ -541,7 +496,5 @@
         mathkoniXlsx.download([['학년','반','번호','이름','학생번호','학부모번호'],...dbData.map(st=>fields.map(k=>st[k]))],'기초데이터','Hiedu_기초데이터_백업.xlsx');
     }
 </script>
-<script src="../assets/ocr/tesseract.min.js" defer></script>
-<script src="../assets/hiedu-ocr.js?v=2" defer></script>
 </body>
 </html>

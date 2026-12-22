@@ -63,12 +63,47 @@ function protect(){
  const dlg=el('checkFile'),pass=el('again'),error=el('checkError');
  let action=null,once=null;
  el('lockFile').onclick=()=>location.reload();
+ const settings=el('management'),roster=el('rosterSettings');
+ // Keep protected panels hidden even when browser search expands native details.
+ const panels=[settings,roster,el('basicSettings'),el('itemSettings'),el('backupPanel')];
+ const bodies=new Map();
+ for(const panel of panels){
+  const box=document.createElement('div');box.hidden=true;
+  const summary=panel.querySelector(':scope > summary');
+  while(summary.nextSibling)box.append(summary.nextSibling);
+  panel.append(box);panel.open=false;bodies.set(panel,box);
+  panel.addEventListener('toggle',()=>{
+   if(!panel.open)closePanel(panel);
+   else if(box.hidden)panel.open=false;
+  });
+ }
+ function closePanel(panel){
+  bodies.get(panel).hidden=true;panel.open=false;
+  if(panel===settings)for(const child of panels.slice(1))closePanel(child);
+ }
+ function openPanel(panel){
+  bodies.get(panel).hidden=false;panel.open=true;
+ }
+ function perform(target){
+  if(target.id==='ocrRoster'){
+   if(!data.students.length){el('originalFile').click();return}
+   openPanel(settings);openPanel(roster);
+   roster.scrollIntoView({block:'start'});return;
+  }
+  if(target.tagName==='SUMMARY'){openPanel(target.parentElement);return}
+  once=target;try{target.click()}finally{once=null}
+ }
  document.addEventListener('click',e=>{
-  const target=e.target.closest('#rosterSettings:not([open])>summary,#modeManual[aria-pressed=false],#setupDown,#backup,#previousBackup,#dailyBackup,#export,#restoreBtn,#setupUp,#importOriginal');
+  const target=e.target.closest('summary,#ocrRoster,#modeManual[aria-pressed=false],#setupDown,#backup,#previousBackup,#dailyBackup,#export,#restoreBtn,#setupUp,#importOriginal');
   if(!target||target===once)return;
+  const panel=target.tagName==='SUMMARY'?target.parentElement:null;
+  if(panel&&!bodies.has(panel))return;
   e.preventDefault();e.stopImmediatePropagation();
+  if(panel?.open){closePanel(panel);return}
   if(dlg.open)return;
-  action=target;el('guardNote').textContent=target.matches('#modeManual,summary')?'학생 명단을 열려면 배포 비밀번호를 입력하세요.':target.matches('#restoreBtn,#setupUp,#importOriginal')?'자료를 변경하려면 배포 비밀번호를 입력하세요.':'내려받는 파일은 암호화되지 않습니다.';pass.value='';error.textContent='';dlg.showModal();pass.focus();
+  action=target;
+  el('guardNote').textContent=target.matches('#modeManual,#ocrRoster')||panel===roster?'학생 명단을 열려면 배포 비밀번호를 입력하세요.':panel?'설정에 접근하려면 배포 비밀번호를 입력하세요.':target.matches('#restoreBtn,#setupUp,#importOriginal')?'자료를 변경하려면 배포 비밀번호를 입력하세요.':'다운로드한 파일은 암호화되지 않습니다.';
+  pass.value='';error.textContent='';dlg.showModal();pass.focus();
  },true);
  el('cancelCheck').onclick=()=>dlg.close();
  dlg.onclose=()=>{pass.value='';action=null};
@@ -77,7 +112,7 @@ function protect(){
   el('verifyFile').disabled=true;const ok=await window.fileMode.verify(pass.value);el('verifyFile').disabled=false;
   pass.value='';if(!dlg.open||action!==target)return;
   if(!ok){error.textContent='비밀번호가 맞지 않습니다.';pass.focus();return}
-  dlg.close();once=target;try{target.click()}finally{once=null}
+  dlg.close();perform(target)
  };
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }

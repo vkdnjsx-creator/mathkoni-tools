@@ -76,7 +76,17 @@ nav.entry-modes .entry-record-link{margin:0 10px}
 #settings .manual p{margin:6px 0}
 #management>summary{font-size:15px;color:#284461}
 #recycle{color:#175e46;border-color:#abcfc1}
-</style></head><body><main><div class="row heading"><h1 id="schoolTitle">2026 온천중학교 상벌점 단체입력</h1><div class="row"><span id="backupInfo" class="muted" hidden></span><span id="status" class="status" role="status"></span><span class="muted">개인 PC 저장</span></div></div><details id="management"><summary>설정 및 관리</summary>
+dialog{border:1px solid #d4deeb;color:#193553;border-radius:14px;padding:24px}dialog::backdrop{background:#142c4960}#deployForm label{display:grid;gap:6px;margin:16px 0}#deployForm .row{justify-content:flex-end}#deployError,#checkError{color:#943608}#deployForm p{line-height:1.65}
+</style></head><body><main><div class="row heading"><h1 id="schoolTitle">2026 온천중학교 상벌점 단체입력</h1><div class="row"><span id="backupInfo" class="muted" hidden></span><!--release-start--><script src="../assets/merit-aes.js"></script><button id="deployOpen" class="primary" type="button">HTML 배포</button>
+<dialog id="deployDialog"><form id="deployForm">
+<h2>비밀번호로 보호된 HTML 만들기</h2>
+<p id="deployInfo"></p>
+<label>배포 비밀번호 <input type="password" id="deployPass" required autocomplete="new-password" placeholder="12자 이상"></label>
+<label>비밀번호 확인 <input type="password" id="deployRepeat" required autocomplete="new-password"></label>
+<p>파일 열기·학생 목록·명단 관리·자료 내보내기 시 비밀번호를 확인합니다.<br>비밀번호는 복구할 수 없습니다. 파일과 따로 전달하세요.<br>배포받은 PC에서 입력한 자료는 해당 브라우저에만 저장됩니다.</p>
+<p id="deployError" role="alert"></p>
+<div class="row"><button type="button" id="deployCancel">취소</button><button class="primary" id="deployGo">HTML 다운로드</button></div>
+</form></dialog><!--release-end--><span id="status" class="status" role="status"></span><span class="muted">개인 PC 저장</span></div></div><details id="management"><summary>설정 및 관리</summary>
 <div id="settings">
 <details id="basicSettings"><summary>기본 설정</summary>
 <div class="row basicTitle"><label>홈페이지 제목 <input id="titleInput" size="42"></label><span id="titleFeedback" class="muted" role="status">자동 저장</span></div>
@@ -500,4 +510,4 @@ $('setupFile').onchange=async e=>{
 function setInputMode(mode){const photo=mode==='photo';$('ocrPanel').hidden=!photo;$('manualEntry').hidden=photo;$('modePhoto').classList.toggle('active',photo);$('modeManual').classList.toggle('active',!photo);$('modePhoto').setAttribute('aria-pressed',String(photo));$('modeManual').setAttribute('aria-pressed',String(!photo));try{sessionStorage.setItem('mathkoni-merit-mode',mode)}catch(e){}}
 $('modePhoto').onclick=()=>setInputMode('photo');$('modeManual').onclick=()=>setInputMode('manual');try{setInputMode(sessionStorage.getItem('mathkoni-merit-mode')==='manual'?'manual':'photo')}catch(e){setInputMode('photo')}
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){blocked=true;status('다른 창 변경 · 자동저장 차단',true);document.dispatchEvent(new Event('merit-ocr-storage'))}});render();
-</script><script src="../assets/ocr/tesseract.min.js" defer></script><script src="../assets/ocr/handwriting-digits.js?v=1" defer></script><script src="../assets/merit-ocr.js?v=12" defer></script></body></html>
+</script><script src="../assets/ocr/tesseract.min.js" defer></script><script src="../assets/ocr/handwriting-digits.js?v=1" defer></script><script src="../assets/merit-ocr.js?v=12" defer></script><script src="../assets/merit-distribute.js?v=1"></script></body></html>

@@ -126,6 +126,54 @@ function unlockApp(pack){
 function protect(){
  const el=id=>document.getElementById(id);
  el('lockFile').onclick=()=>fileMode.lock();
+ // Save in the parent file's storage, independent of the embedded page's session.
+ const modeKey='mathkoni-merit-mode';
+ const note=document.createElement('small');
+ note.setAttribute('role','status');
+ note.style.cssText='display:block;text-align:center;font-size:12px;margin-top:5px';
+ document.querySelector('.entry-record-link').append(note);
+ let db,changed=false;
+ const report=(text,error=false)=>{note.textContent=text;note.style.color=error?'#a12222':'#316448'};
+ const valid=value=>value==='manual'||value==='photo';
+ function restore(value){
+  if(!changed&&!fileMode.draft&&valid(value)){
+   setInputMode(value,false);
+   report('마지막 탭 복원됨');
+  }
+ }
+ let primary;
+ try{primary=fileMode.store.getItem(modeKey);restore(primary)}catch{}
+ function mirror(value){
+  if(!db)return;
+  try{
+   const tx=db.transaction('tabs','readwrite');
+   tx.objectStore('tabs').put(value,fileMode.prefix);
+   tx.oncomplete=()=>{if(primary===value)report('탭 저장됨')};
+  }catch{}
+ }
+ try{
+  const req=indexedDB.open('merit-input-preferences',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('tabs');
+  req.onsuccess=()=>{
+   db=req.result;
+   if(valid(primary)){mirror(primary);return}
+   const lookup=db.transaction('tabs').objectStore('tabs').get(fileMode.prefix);
+   lookup.onsuccess=()=>restore(lookup.result);
+  };
+ }catch{}
+ function choose(value){
+  changed=true;
+  setInputMode(value,false);
+  primary=value;
+  try{
+   fileMode.store.setItem(modeKey,value);
+   if(fileMode.store.getItem(modeKey)!==value)throw Error();
+   report('탭 저장됨');
+  }catch{report('탭 저장 실패',true)}
+  mirror(value);
+ }
+ el('modeManual').onclick=()=>choose('manual');
+ el('modePhoto').onclick=()=>choose('photo');
  const ids=['classFilter','search','category','itemSelect','manualDate','quickId','ids','memo','ocrDate','ocrMemo','adminSearch','adminClass','adminCategory'];
  window.captureMerit=()=>{
   const fields=Object.fromEntries(ids.map(k=>[k,el(k).value]));
@@ -188,7 +236,7 @@ by('deployForm').onsubmit=async e=>{
   const shortcuts=[1,2,3].map(i=>by('hot'+i).value);
   const output=await build(pw,seed,shortcuts);
   if(!storageReady()||!dialog.isConnected||!window.frameElement&&window.fileMode)throw Error('저장 상태가 변경되었습니다. 다시 열어 확인하세요.');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([output],{type:'text/html;charset=utf-8'}));a.download='상벌점_단체입력_배포용_'+date()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);dialog.close();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([output],{type:'text/html;charset=utf-8'}));a.download='상벌점_단체입력_배포용_v7_'+date()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);dialog.close();
  }catch(err){out.textContent='배포 실패 · '+err.message}
  finally{go.disabled=by('deployCancel').disabled=false}
 };
@@ -211,7 +259,7 @@ bindDeploy(async(pw,seed,shortcuts)=>{
   const [html,cipher,formBytes]=await Promise.all([get(location.href),get(new URL('merit-aes.js',assetBase)),get(new URL('merit-daily.hwpx',assetBase),true),...paths.map(async path=>{
    const binary=path.endsWith('.gz'),value=await get(new URL(path,assetBase),binary);libs[path.split('/').pop()]=binary?b64(value):value
   })]);
-  if(!html.includes('<!--release-start-->')||!html.includes('id="ocrPanel"'))throw Error('최신 화면으로 새로고침하세요.');
+  if(!html.includes('merit-distribute.js?v=7')||!html.includes('<!--release-start-->')||!html.includes('id="ocrPanel"'))throw Error('최신 화면으로 새로고침하세요.');
   libs['merit-ocr.js']=libs['merit-ocr.js'].replaceAll('localStorage.getItem','fileMode.store.getItem')
    .replaceAll("new URL('../assets/ocr/',location.href).href","'https://offline.invalid/'")
    .replaceAll("base+'worker.min.js'","fileMode.urls['worker.min.js']")

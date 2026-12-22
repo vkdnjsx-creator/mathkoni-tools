@@ -145,7 +145,7 @@ function protect(){
    for(const [id,name] of state.names)if(data.students.some(s=>idOf(s)===id&&s.name===name))selected.add(id);
    for(const id of state.checked)if(data.records.some(r=>r.id===id))picked.add(id);
    drawStudents();drawItems();el('itemSelect').value=state.fields.itemSelect;drawRecords();
-   setInputMode(state.manual?'manual':'photo');
+   setInputMode(state.manual?'manual':'photo',false);
    el('ocrMemo').closest('details').open=state.memoOpen;
    for(const k of state.panels)if(el(k))el(k).open=true;
    drawAdminItems();el('adminClass').value=state.fields.adminClass;
@@ -226,7 +226,6 @@ bindDeploy(async(pw,seed,shortcuts)=>{
    .replace(/<script src="\.\.\/assets\/xlsx-loader[^>]*><\/script>/,'<script src="__LIB_xlsx.full.min.js__"></script><script>window.mathkoniLoadXlsx=async()=>window.XLSX</script>')
    .replace(/src="\.\.\/assets\/(?:ocr\/)?([\w.-]+)(?:\?[^"]*)?"/g,'src="__LIB_$1__"')
    .replaceAll('localStorage.getItem','fileMode.store.getItem').replaceAll('localStorage.setItem','fileMode.store.setItem')
-   .replace("sessionStorage.getItem('mathkoni-merit-mode')==='manual'?'manual':'photo'","'photo'")
    .replace('e.key===KEY','e.key===fileMode.prefix+KEY')
    .replace("script-src 'self'","script-src 'self' blob:").replace("connect-src 'self'","connect-src blob:")
    .replace('</body>','<script>('+protect.toString()+')();('+bindDeploy.toString()+')(fileMode.deploy)</script></body>');

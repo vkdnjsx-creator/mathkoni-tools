@@ -51,69 +51,13 @@ function unlockApp(pack){
    const workerSetup='const lang='+JSON.stringify(payload.libs['eng.traineddata.gz'])+';self.fetch=async u=>{if(!String(u).includes("eng.traineddata"))throw Error("offline");const s=atob(lang),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new Response(b)};';
    urls['worker.min.js']=js(payload.libs['tesseract-core-lstm.wasm.js']+'\n;'+workerSetup+'\n'+payload.libs['worker.min.js']);
    const src=payload.template.replace(/__LIB_([a-z0-9.-]+)__/gi,(_,n)=>urls[n]);
-   window.fileMode={store,urls,prefix,verify:async value=>{
-    try{read(await derive(value,pack.salt),'check',pack.check);return true}catch{return false}
-   }};
+   window.fileMode={store,urls,prefix};
    document.open();document.write(src);document.close();
   }catch(err){msg.textContent='저장소를 열 수 없습니다. 일반 브라우저 창에서 저장 권한을 확인하세요.';form.busy=false}
  };
 }
 function protect(){
- const el=id=>document.getElementById(id);
- const dlg=el('checkFile'),pass=el('again'),error=el('checkError');
- let action=null,once=null;
- el('lockFile').onclick=()=>location.reload();
- const settings=el('management'),roster=el('rosterSettings');
- // Keep protected panels hidden even when browser search expands native details.
- const panels=[settings,roster,el('basicSettings'),el('itemSettings'),el('backupPanel')];
- const bodies=new Map();
- for(const panel of panels){
-  const box=document.createElement('div');box.hidden=true;
-  const summary=panel.querySelector(':scope > summary');
-  while(summary.nextSibling)box.append(summary.nextSibling);
-  panel.append(box);panel.open=false;bodies.set(panel,box);
-  panel.addEventListener('toggle',()=>{
-   if(!panel.open)closePanel(panel);
-   else if(box.hidden)panel.open=false;
-  });
- }
- function closePanel(panel){
-  bodies.get(panel).hidden=true;panel.open=false;
-  if(panel===settings)for(const child of panels.slice(1))closePanel(child);
- }
- function openPanel(panel){
-  bodies.get(panel).hidden=false;panel.open=true;
- }
- function perform(target){
-  if(target.id==='ocrRoster'){
-   if(!data.students.length){el('originalFile').click();return}
-   openPanel(settings);openPanel(roster);
-   roster.scrollIntoView({block:'start'});return;
-  }
-  if(target.tagName==='SUMMARY'){openPanel(target.parentElement);return}
-  once=target;try{target.click()}finally{once=null}
- }
- document.addEventListener('click',e=>{
-  const target=e.target.closest('summary,#ocrRoster,#modeManual[aria-pressed=false],#setupDown,#backup,#previousBackup,#dailyBackup,#export,#restoreBtn,#setupUp,#importOriginal');
-  if(!target||target===once)return;
-  const panel=target.tagName==='SUMMARY'?target.parentElement:null;
-  if(panel&&!bodies.has(panel))return;
-  e.preventDefault();e.stopImmediatePropagation();
-  if(panel?.open){closePanel(panel);return}
-  if(dlg.open)return;
-  action=target;
-  el('guardNote').textContent=target.matches('#modeManual,#ocrRoster')||panel===roster?'학생 명단을 열려면 배포 비밀번호를 입력하세요.':panel?'설정에 접근하려면 배포 비밀번호를 입력하세요.':target.matches('#restoreBtn,#setupUp,#importOriginal')?'자료를 변경하려면 배포 비밀번호를 입력하세요.':'다운로드한 파일은 암호화되지 않습니다.';
-  pass.value='';error.textContent='';dlg.showModal();pass.focus();
- },true);
- el('cancelCheck').onclick=()=>dlg.close();
- dlg.onclose=()=>{pass.value='';action=null};
- el('checkForm').onsubmit=async e=>{
-  e.preventDefault();const target=action;if(!target||el('verifyFile').disabled)return;
-  el('verifyFile').disabled=true;const ok=await window.fileMode.verify(pass.value);el('verifyFile').disabled=false;
-  pass.value='';if(!dlg.open||action!==target)return;
-  if(!ok){error.textContent='비밀번호가 맞지 않습니다.';pass.focus();return}
-  dlg.close();perform(target)
- };
+ document.getElementById('lockFile').onclick=()=>location.reload();
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }
 const dialog=by('deployDialog');
@@ -153,7 +97,7 @@ by('deployForm').onsubmit=async e=>{
    .replaceAll("base+'tesseract-core-lstm.wasm.js'","fileMode.urls['worker.min.js']")
    .replace("import('./merit-pdf/pdf.min.mjs')","import(fileMode.urls['pdf.min.mjs'])")
    .replace("new URL('../assets/merit-pdf/pdf.worker.min.mjs',location.href).href","fileMode.urls['pdf.worker.min.mjs']");
-  const checkUI='<button type="button" id="lockFile">잠금</button><dialog id="checkFile"><form id="checkForm"><h2>비밀번호 확인</h2><p id="guardNote"></p><input id="again" type="password" autocomplete="off" required placeholder="배포 비밀번호"><p id="checkError" role="alert"></p><button id="cancelCheck" type="button">취소</button> <button class="primary" id="verifyFile">확인</button></form></dialog>';
+  const checkUI='<button type="button" id="lockFile">잠금</button>';
   const template=html.replace(/<script src="\.\.\/assets\/entry-lock[\s\S]*?<title>/,'<title>')
    .replace(/<!--release-start-->[\s\S]*?<!--release-end-->/,checkUI)
    .replace(/<script src="\.\.\/assets\/merit-distribute[^>]*><\/script>/,'')

@@ -333,10 +333,7 @@
   data.records=[...before,...added];if(!save()){data.records=before;drawRecords();alert('저장 오류로 등록을 취소했습니다. 기존 기록은 유지됩니다.');return;}
   remember(added);lastBatch=added.map(x=>x.id);lastDate=day;for(const c of cells)if(c.checked)c.savedDay=day;for(const c of cells)if(allDuplicate(c))c.manualSelect=undefined;recordPage=0;drawRecords();render();$('ocrSavedText').textContent=day+' · '+added.length+'건 등록 완료';setStatus(added.length+'건 등록 완료'+(duplicates?' · 중복 '+duplicates+'건 제외':'')+(getStats().review?' · 확인 필요 '+getStats().review+'칸 남음':'')+'. 다음 사진을 선택하거나 엑셀을 다운로드하세요.');status('사진에서 '+added.length+'건 등록 · PC 자동저장');
  });
- $('ocrUndo').addEventListener('click',()=>{
-  if(busy||!lastBatch.length)return;if(blocked||localStorage.getItem(KEY)!==baseline)return alert('저장 충돌 상태입니다. 백업 후 새로고침해 주세요.');
-  const before=data.records,ids=new Set(lastBatch);data.records=before.filter(r=>!ids.has(r.id));const n=before.length-data.records.length;if(!save()){data.records=before;alert('되돌리기 실패 · 현재 내역을 유지합니다.');return;}lastBatch=[];drawRecords();render();setStatus(lastDate+' · 방금 등록한 '+n+'건을 되돌렸습니다. 원본 확인 후 다시 등록할 수 있습니다.');
- });
+ $('ocrUndo').addEventListener('click',()=>selectBatch(lastBatch));
  window.addEventListener('beforeunload',e=>{if(pages.some((p,i)=>i!==idx&&p.cells.some(c=>c.checked&&c.manuallyChanged&&!c.savedDay))||cells.some(c=>c.manuallyChanged&&(c.occupied||c.text)&&!allDuplicate(c)&&c.manualSelect!==false)){e.preventDefault();e.returnValue='';}});
  document.addEventListener('merit-ocr-storage',()=>updateCount());
  document.addEventListener('merit-ocr-replace',()=>{lastBatch=[];clearIndexes();});

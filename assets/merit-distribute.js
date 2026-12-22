@@ -236,7 +236,7 @@ by('deployForm').onsubmit=async e=>{
   const shortcuts=[1,2,3].map(i=>by('hot'+i).value);
   const output=await build(pw,seed,shortcuts);
   if(!storageReady()||!dialog.isConnected||!window.frameElement&&window.fileMode)throw Error('저장 상태가 변경되었습니다. 다시 열어 확인하세요.');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([output],{type:'text/html;charset=utf-8'}));a.download='상벌점_단체입력_배포용_v7_'+date()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);dialog.close();
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([output],{type:'text/html;charset=utf-8'}));a.download='상벌점_단체입력_배포용_v8_'+date()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);dialog.close();
  }catch(err){out.textContent='배포 실패 · '+err.message}
  finally{go.disabled=by('deployCancel').disabled=false}
 };
@@ -259,7 +259,7 @@ bindDeploy(async(pw,seed,shortcuts)=>{
   const [html,cipher,formBytes]=await Promise.all([get(location.href),get(new URL('merit-aes.js',assetBase)),get(new URL('merit-daily.hwpx',assetBase),true),...paths.map(async path=>{
    const binary=path.endsWith('.gz'),value=await get(new URL(path,assetBase),binary);libs[path.split('/').pop()]=binary?b64(value):value
   })]);
-  if(!html.includes('merit-distribute.js?v=7')||!html.includes('<!--release-start-->')||!html.includes('id="ocrPanel"'))throw Error('최신 화면으로 새로고침하세요.');
+  if(!html.includes('merit-distribute.js?v=8')||!html.includes('<!--release-start-->')||!html.includes('id="ocrPanel"'))throw Error('최신 화면으로 새로고침하세요.');
   libs['merit-ocr.js']=libs['merit-ocr.js'].replaceAll('localStorage.getItem','fileMode.store.getItem')
    .replaceAll("new URL('../assets/ocr/',location.href).href","'https://offline.invalid/'")
    .replaceAll("base+'worker.min.js'","fileMode.urls['worker.min.js']")

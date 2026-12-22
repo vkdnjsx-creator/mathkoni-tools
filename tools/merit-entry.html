@@ -119,8 +119,8 @@ dialog{border:1px solid #d4deeb;color:#193553;border-radius:14px;padding:24px}di
 <p><b>PC 변경</b>　기존 브라우저에서 전체 자료를 백업하고 새 PC에서 복원하세요.</p>
 </details></div>
 </details><nav class="entry-modes" aria-label="입력 방식">
- <button id="modePhoto" class="active" type="button" aria-pressed="true"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>이미지·PDF 입력</button>
- <button id="modeManual" type="button" aria-pressed="false"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.1M9.6 9h.1M14.3 9h.1M19 9h.1M5 12h.1M9.6 12h.1M14.3 12h.1M19 12h.1M8 15.5h8"/></svg>직접 / 일괄 입력</button>
+ <button id="modeManual" type="button" class="active" aria-pressed="true"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.1M9.6 9h.1M14.3 9h.1M19 9h.1M5 12h.1M9.6 12h.1M14.3 12h.1M19 12h.1M8 15.5h8"/></svg>직접 / 일괄 입력</button>
+ <button id="modePhoto" type="button" aria-pressed="false"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>이미지·PDF 입력</button>
  <a href="#recordsPanel" class="entry-record-link">입력 내역으로 ↓</a>
 </nav>
 <section id="ocrPanel" aria-labelledby="ocrHeading">
@@ -223,8 +223,8 @@ $('dailyBackup').onclick=()=>{const raw=localStorage.getItem(KEY+'-daily');if(!r
 $('manualDate').value=$('manualDate').max=date();
 function selectBatch(ids){picked.clear();recordPage=0;for(const id of ids)picked.add(id);drawRecords();$('recordsPanel').scrollIntoView({block:'start'})}
 $('manualUndo').onclick=()=>selectBatch(undoIds);
-document.addEventListener('keydown',e=>{if(busyKey(e))return;if(e.target.closest('input,textarea,select,[contenteditable]')&&e.target.id!=='quickId')return;if(!$('manualEntry').hidden&&/^F[123]$/.test(e.key)){e.preventDefault();const code=$('hot'+e.key[1]).value;if(code){$('category').value=catOf(code);drawItems();$('itemSelect').value=code;$('quickId').focus()}}});
-function showRecent(){const el=$('recentBar');el.replaceChildren();const seen=new Set();for(let j=data.records.length-1;j>=0&&seen.size<4;j--){const item=data.items.find(i=>i.code===data.records[j].code);if(!item||seen.has(item.code))continue;seen.add(item.code);const b=document.createElement('button');b.textContent=item.code+' '+item.desc.slice(0,9);b.title=item.desc;b.onclick=()=>{$('category').value=item.category;drawItems();$('itemSelect').value=item.code;$('quickId').focus()};el.append(b)}}
+document.addEventListener('keydown',e=>{if(busyKey(e))return;if(e.target.closest('input,textarea,select,[contenteditable]')&&e.target.id!=='quickId')return;if(!$('manualEntry').hidden&&/^F[123]$/.test(e.key)){e.preventDefault();const code=$('hot'+e.key[1]).value;if(code){$('category').value=catOf(code);drawItems();$('itemSelect').value=code;rememberItem();$('quickId').focus()}}});
+function showRecent(){const el=$('recentBar');el.replaceChildren();const seen=new Set();for(let j=data.records.length-1;j>=0&&seen.size<4;j--){const item=data.items.find(i=>i.code===data.records[j].code);if(!item||seen.has(item.code))continue;seen.add(item.code);const b=document.createElement('button');b.textContent=item.code+' '+item.desc.slice(0,9);b.title=item.desc;b.onclick=()=>{$('category').value=item.category;drawItems();$('itemSelect').value=item.code;rememberItem();$('quickId').focus()};el.append(b)}}
 function busyKey(e){return e.repeat||e.isComposing||!!document.querySelector('dialog[open]')}
 function setupKeys(){showRecent();const list=data.items.map(i=>[i.code,i.code+' '+i.desc]);for(let i=1;i<=3;i++){const id='hot'+i;options(id,list,'사용 안 함');$(id).value=localStorage.getItem(KEY+id)??['','RP07','RP09','RP01'][i];$(id).onchange=()=>localStorage.setItem(KEY+id,$(id).value)}}
 $('ids').oninput=()=>{try{$('pastePreview').textContent=[...new Set(parseQueries($('ids').value))].map(id=>id+' '+(data.students.find(s=>idOf(s)===id)?.name||'명단 없음')).join(' · ')}catch(e){$('pastePreview').textContent=e.message}};
@@ -328,7 +328,19 @@ $('adminSearch').oninput=$('adminClass').onchange=drawRoster12;
 $('adminCategory').onchange=drawCodes12;
 $('resetItems').onclick=()=>run(()=>{if(confirm('현재 항목을 기본 목록으로 교체할까요? 기존 입력 내역은 유지됩니다.')){storeChange(()=>{data.items=structuredClone(DEFAULT_ITEMS)});drawItems();drawTitle();drawAdminItems()}});
 $('clearRoster').onclick=()=>run(()=>{if(data.students.length&&confirm('학생 명단 '+data.students.length+'명 전체를 삭제할까요? 기존 입력 내역은 유지됩니다.')){storeChange(()=>{data.students=[];selected.clear()});drawClasses();drawTitle();drawAdminItems()}});
-$('classFilter').onchange=$('search').oninput=drawStudents;$('category').onchange=drawItems;
+$('classFilter').onchange=$('search').oninput=drawStudents;$('category').onchange=()=>{drawItems();rememberItem()};
+$('itemSelect').onchange=rememberItem;
+function rememberItem(){
+ try{localStorage.setItem(KEY+'-selected-item',JSON.stringify([$('category').value,$('itemSelect').value]))}
+ catch{status('선택한 항목 저장 실패',true)}
+}
+function restoreItem(){
+ try{
+  const [category,code]=JSON.parse(localStorage.getItem(KEY+'-selected-item')||'[]');
+  if(!data.items.some(i=>i.code===code&&i.category===category))return;
+  $('category').value=category;drawItems();$('itemSelect').value=code;
+ }catch{status('마지막 항목 복원 실패',true)}
+}
 $('selectVisible').onclick=()=>{visible().forEach(s=>selected.add(idOf(s)));drawStudents()};$('clearSelected').onclick=()=>{selected.clear();drawStudents()};
 
 function parseQueries(text){
@@ -353,7 +365,7 @@ function apply(ids,quick=false){
 }
 $('applySelected').onclick=()=>run(()=>{if(apply([...selected])){selected.clear();drawStudents()}});
 $('applyIds').onclick=()=>run(()=>{if(apply(parseQueries($('ids').value))){$('ids').value='';$('pastePreview').textContent=''}});
-function quickApply(){run(()=>{const ids=parseQueries($('quickId').value);if(ids.length!==1)throw Error('학번 한 명을 입력하세요.');if(apply(ids,true)){$('quickId').value='';$('quickId').focus()}})}
+function quickApply(){run(()=>{const ids=parseQueries($('quickId').value);if(ids.length!==1)throw Error('학번 한 명을 입력하세요.');if(apply(ids,true)){$('quickId').value='';rememberItem();$('quickId').focus()}})}
 $('quickApply').onclick=quickApply;$('quickId').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();quickApply()}};
 $('export').onclick=async()=>{const b=$('export');b.disabled=true;try{const list=data.records.slice();if(!list.length)throw Error('내보낼 입력 내역이 없습니다.');if(list.length>65536)throw Error('하이에듀용 .xls는 한 시트에 65,536행까지 저장할 수 있습니다. 전체 자료 백업을 먼저 저장하세요.');const XLSX=await mathkoniLoadXlsx();if(blocked||localStorage.getItem(KEY)!==baseline)throw Error('저장 자료 변경 감지 · 새로고침 후 내보내세요.');const rows=list.map(r=>[r.grade,r.classNum,r.studentNum,r.name,r.code,r.date.slice(0,10),r.memo]);const ws=XLSX.utils.aoa_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'상벌점입력내역');XLSX.writeFile(wb,date().replace(/-/g,'')+'_'+(data.title||DEFAULT_TITLE).replace(/[\\/:*?"<>|]/g,'_')+'_입력.xls',{bookType:'biff8'});storeChange(()=>{for(const r of list)r.sent=date();});drawRecords()}catch(e){status(e.message,true);alert(e.message)}finally{b.disabled=false}};
 $('backup').onclick=()=>run(()=>{if(loadFailed&&baseline===null)throw Error('기존 저장소 원문에 접근할 수 없습니다. 브라우저 저장소 권한을 확인하세요.');const raw=loadFailed?baseline:JSON.stringify(data,null,2);downloadJSON(raw,loadFailed?'상벌점_복원실패_원문':'상벌점_백업');if(loadFailed)status('기존 저장소 원문을 그대로 백업했습니다.',true)});
@@ -554,6 +566,6 @@ control('File').onchange=async e=>{
 };
 }
 function setInputMode(mode,remember=true){const photo=mode==='photo';$('ocrPanel').hidden=!photo;$('manualEntry').hidden=photo;$('modePhoto').classList.toggle('active',photo);$('modeManual').classList.toggle('active',!photo);$('modePhoto').setAttribute('aria-pressed',String(photo));$('modeManual').setAttribute('aria-pressed',String(!photo));if(remember)try{(window.fileMode?.store??sessionStorage).setItem('mathkoni-merit-mode',mode)}catch(e){status('입력 탭을 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.',true)}}
-$('modePhoto').onclick=()=>setInputMode('photo');$('modeManual').onclick=()=>setInputMode('manual');try{setInputMode((window.fileMode?.store??sessionStorage).getItem('mathkoni-merit-mode')==='manual'?'manual':'photo',false)}catch(e){setInputMode('photo',false)}
-window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){if(window.fileMode&&storageReady())return;blocked=true;status('다른 창 변경 · 자동저장 차단',true);document.dispatchEvent(new Event('merit-ocr-storage'))}});render();
-</script><script src="../assets/ocr/tesseract.min.js" defer></script><script src="../assets/ocr/handwriting-digits.js?v=1" defer></script><script src="../assets/merit-ocr.js?v=13" defer></script><script src="../assets/merit-distribute.js?v=7"></script></body></html>
+$('modePhoto').onclick=()=>setInputMode('photo');$('modeManual').onclick=()=>setInputMode('manual');try{setInputMode((window.fileMode?.store??sessionStorage).getItem('mathkoni-merit-mode')==='photo'?'photo':'manual',false)}catch(e){setInputMode('manual',false)}
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){if(window.fileMode&&storageReady())return;blocked=true;status('다른 창 변경 · 자동저장 차단',true);document.dispatchEvent(new Event('merit-ocr-storage'))}});render();restoreItem();
+</script><script src="../assets/ocr/tesseract.min.js" defer></script><script src="../assets/ocr/handwriting-digits.js?v=1" defer></script><script src="../assets/merit-ocr.js?v=13" defer></script><script src="../assets/merit-distribute.js?v=8"></script></body></html>

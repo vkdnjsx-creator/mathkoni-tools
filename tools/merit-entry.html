@@ -97,12 +97,12 @@ dialog{border:1px solid #d4deeb;color:#193553;border-radius:14px;padding:24px}di
 <details id="rosterSettings"><summary>학생 명단 관리 <span id="studentTotal"></span></summary>
 <div class="row tools12"><input type="search" id="adminSearch" placeholder="학번 또는 이름 검색" aria-label="학번 또는 이름 검색"><select id="adminClass" aria-label="학반"></select><span id="found12" class="muted"></span><button class="primary" id="newStudent">＋ 학생 추가</button></div>
 <div class="table"><table><thead><tr><th>학번</th><th>이름</th><th>관리</th></tr></thead><tbody id="studentRows"></tbody></table></div>
-<details class="extra"><summary>명단 관리 옵션</summary><button id="clearRoster" class="danger">학생 명단 전체 삭제</button></details>
+<details class="extra"><summary>명단 관리 옵션</summary><div class="row"><button class="primary" id="rosterDown">명단 엑셀 다운로드</button><button id="rosterUp">수정한 명단 업로드</button><input type="file" hidden id="rosterFile" accept=".xlsx"><strong id="rosterResult" role="status"></strong></div><p class="muted">전체 명단 기준입니다. 엑셀에서 삭제한 행도 반영됩니다. 기존 입력 내역은 유지됩니다.</p><button id="clearRoster" class="danger">학생 명단 전체 삭제</button></details>
 </details>
 <details id="itemSettings"><summary>상벌점 항목 관리 <span id="itemTotal"></span></summary>
 <div class="row tools12"><select id="adminCategory" aria-label="항목 구분"><option value="">전체 항목</option><option value="merit">상점 (BP)</option><option value="demerit">벌점 (RP)</option><option value="offset">상쇄점 (GP)</option></select><span class="muted">상점(BP)·상쇄점(GP)은 양수, 벌점(RP)은 음수로 입력하세요.</span><button class="primary" id="newItem">＋ 항목 추가</button></div>
 <div class="table"><table><thead><tr><th>항목코드</th><th>항목내용</th><th>점수</th><th>관리</th></tr></thead><tbody id="itemRows"></tbody></table></div>
-<details class="extra"><summary>항목 관리 옵션</summary><button id="resetItems">기본 상벌점 항목 복구</button></details>
+<details class="extra"><summary>항목 관리 옵션</summary><div class="row"><button class="primary" id="rulesDown">항목 엑셀 다운로드</button><button id="rulesUp">수정한 항목 업로드</button><input type="file" hidden id="rulesFile" accept=".xlsx"><strong id="rulesResult" role="status"></strong></div><p class="muted">전체 항목 기준입니다. 엑셀에서 삭제한 행도 반영됩니다. 기존 입력 내역은 유지됩니다.</p><button id="resetItems">기본 상벌점 항목 복구</button></details>
 </details>
 <details id="backupPanel"><summary>자료 백업 및 복원</summary>
 <div class="row"><button class="primary" id="backup">전체 자료 백업</button><button id="restoreBtn">전체 자료 복원</button><input type="file" id="restoreFile" accept=".json,.merit" hidden></div>
@@ -464,27 +464,37 @@ const setupSheets=[
  ['상벌점 항목',['항목코드','항목내용','점수'],[16,86,12]],
  ['기본 설정',['설정','값'],[22,54]]
 ];
-$('setupDown').onclick=async()=>{
+for(const [scope,only,filename] of [['setup',-1,'상벌점_관리자설정'],['roster',0,'학생_명단'],['rules',1,'상벌점_항목']]){
+const control=suffix=>$(scope+suffix);
+const includesSheet=i=>only===-1||only===i;
+const editing=()=>document.querySelector('#studentRows input,#itemRows input');
+control('Down').onclick=async()=>{
  try{
+  if(editing())throw Error('수정 중인 행을 저장하거나 취소하세요.');
   const X=await mathkoniLoadXlsx(),u=X.utils,book=u.book_new();
   const lists=[data.students.map(s=>[s.grade,s.classNum,s.studentNum,s.name]),data.items.map(i=>[i.code,i.desc,i.points]),[['홈페이지 제목',data.title||DEFAULT_TITLE]]];
   setupSheets.forEach(([name,head,width],i)=>{
+   if(!includesSheet(i))return;
    const sheet=u.aoa_to_sheet([head,...lists[i]]);
    sheet['!cols']=width.map(wch=>({wch}));
    if(i<2)sheet['!autofilter']={ref:sheet['!ref']};
    u.book_append_sheet(book,sheet,name);
   });
-  X.writeFile(book,'상벌점_관리자설정_'+date()+'.xlsx',{compression:true});
+  X.writeFile(book,filename+'_'+date()+'.xlsx',{compression:true});
  }catch(e){alert('설정 다운로드 실패 · '+e.message)}
 };
-$('setupUp').onclick=()=>$('setupFile').click();
-$('setupFile').onchange=async e=>{
+control('Up').onclick=()=>{
+ if(editing())return alert('수정 중인 행을 저장하거나 취소하세요.');
+ control('File').click();
+};
+control('File').onchange=async e=>{
  const f=e.target.files[0];if(!f)return;
- e.target.value='';$('setupUp').disabled=true;
+ e.target.value='';control('Up').disabled=true;
  try{
   if(!/\.xlsx$/i.test(f.name)||f.size>10*1024*1024)throw Error('10MB 이하의 설정용 .xlsx 파일을 선택하세요.');
   const X=await mathkoniLoadXlsx(),u=X.utils,book=X.read(await f.arrayBuffer(),{type:'array',cellFormula:true,cellDates:true});
-  const [roster,items,settings]=setupSheets.map(([name,head])=>{
+  const [roster,items,settings]=setupSheets.map(([name,head],i)=>{
+   if(!includesSheet(i))return null;
    const sheet=book.Sheets[name];
    if(!sheet?.['!ref'])throw Error(name+' 시트가 없습니다.');
    const range=u.decode_range(sheet['!ref']);
@@ -504,13 +514,13 @@ $('setupFile').onchange=async e=>{
    }
    return rows;
   });
-  if(settings.length!==1||settings[0].row[0]!=='홈페이지 제목')throw Error('기본 설정 시트의 홈페이지 제목을 확인하세요.');
-  const title=settings[0].row[1],ids=new Set(),codes=new Set();
-  const students=roster.map(({at,row:[grade,classNum,studentNum,name]})=>{
+  if(settings&&(settings.length!==1||settings[0].row[0]!=='홈페이지 제목'))throw Error('기본 설정 시트의 홈페이지 제목을 확인하세요.');
+  const title=settings?settings[0].row[1]:data.title,ids=new Set(),codes=new Set();
+  const students=roster===null?data.students:roster.map(({at,row:[grade,classNum,studentNum,name]})=>{
    let st;try{st=normalizedStudent({grade,classNum,studentNum,name})}catch(err){throw Error(at+' · '+err.message)}
    const id=idOf(st);if(ids.has(id))throw Error(at+' · 중복 학번 '+id);ids.add(id);return st;
   });
-  const nextItems=items.map(({at,row:[key,desc,value]})=>{
+  const nextItems=items===null?data.items:items.map(({at,row:[key,desc,value]})=>{
    const code=key.toUpperCase(),category=catOf(code),points=Number(value);
    if(!/^(BP|RP|GP)\d+$/.test(code)||!category)throw Error(at+' · 항목코드를 확인하세요.');
    if(codes.has(code))throw Error(at+' · 중복 항목코드 '+code);codes.add(code);
@@ -524,15 +534,25 @@ $('setupFile').onchange=async e=>{
    return label+' · 추가 '+add+' / 수정 '+edit+' / 삭제 '+by.size;
   }
   const lines=[summary('학생',data.students,students,idOf,x=>x.name),summary('항목',data.items,nextItems,x=>x.code,x=>JSON.stringify([x.desc,x.points]))];
+  if(only!==-1)lines.splice(1-only,1);
+  if(editing())throw Error('수정 중인 행을 저장하거나 취소하세요.');
   if(title!==data.title)lines.push('제목 · '+title);
-  if(!confirm(lines.join('\n')+'\n\n엑셀 내용으로 설정을 교체할까요? 기존 입력 내역은 유지됩니다.'))return;
-  storeChange(()=>Object.assign(data,{title,students,items:nextItems}));
-  selected.clear();$('adminSearch').value='';$('adminClass').value='';$('adminCategory').value='';render();
-  $('setupResult').textContent='적용 완료 · 학생 '+students.length+'명 · 항목 '+nextItems.length+'개';
+  if(!confirm(lines.join('\n')+'\n\n엑셀 내용으로 '+(only===0?'학생 명단만':only===1?'상벌점 항목만':'전체 설정을')+' 교체할까요? 기존 입력 내역은 유지됩니다.'))return;
+  const patch={};
+  if(roster)patch.students=students;
+  if(items)patch.items=nextItems;
+  if(settings)patch.title=title;
+  storeChange(()=>Object.assign(data,patch));
+  if(roster){selected.clear();$('adminSearch').value='';$('adminClass').value=''}
+  if(items)$('adminCategory').value='';
+  render();
+  document.dispatchEvent(new Event('merit-ocr-data'));
+  control('Result').textContent='적용 완료 · '+[roster&&('학생 '+students.length+'명'),items&&('항목 '+nextItems.length+'개')].filter(Boolean).join(' · ');
   status('관리자 설정 저장 완료');
- }catch(err){$('setupResult').textContent='적용 실패';alert('설정 파일 확인 · '+err.message)}
- finally{$('setupUp').disabled=false}
+ }catch(err){control('Result').textContent='적용 실패';alert('설정 파일 확인 · '+err.message)}
+ finally{control('Up').disabled=false}
 };
+}
 function setInputMode(mode){const photo=mode==='photo';$('ocrPanel').hidden=!photo;$('manualEntry').hidden=photo;$('modePhoto').classList.toggle('active',photo);$('modeManual').classList.toggle('active',!photo);$('modePhoto').setAttribute('aria-pressed',String(photo));$('modeManual').setAttribute('aria-pressed',String(!photo));try{sessionStorage.setItem('mathkoni-merit-mode',mode)}catch(e){}}
 $('modePhoto').onclick=()=>setInputMode('photo');$('modeManual').onclick=()=>setInputMode('manual');try{setInputMode(sessionStorage.getItem('mathkoni-merit-mode')==='manual'?'manual':'photo')}catch(e){setInputMode('photo')}
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){if(window.fileMode&&storageReady())return;blocked=true;status('다른 창 변경 · 자동저장 차단',true);document.dispatchEvent(new Event('merit-ocr-storage'))}});render();

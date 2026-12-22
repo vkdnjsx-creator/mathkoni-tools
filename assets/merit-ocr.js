@@ -323,7 +323,7 @@
  let lastDefaultDate=date();function refreshDateDefault(){const today=date();$('ocrDate').max=today;if(!dayValid($('ocrDate').value)||$('ocrDate').value===lastDefaultDate)$('ocrDate').value=today;lastDefaultDate=today;}refreshDateDefault();$('ocrDate').addEventListener('change',render);$('ocrToday').addEventListener('click',()=>{lastDefaultDate=date();$('ocrDate').value=lastDefaultDate;render()});
  $('ocrRoster').title='명단 관리';$('ocrRoster').addEventListener('click',()=>{if(!data.students.length)$('importOriginal').click();else{$('management').open=true;$('management').scrollIntoView({block:'start'});}});
  $('ocrImageClose').addEventListener('click',()=>{const d=$('ocrImageDialog');if(typeof d.close==='function')d.close();else d.removeAttribute('open');$('ocrImageLarge').removeAttribute('src')});
- $('ocrExport').addEventListener('click',()=>{$('scope').value='new';$('export').click()});
+ $('ocrExport').addEventListener('click',()=>{$('export').click()});
  $('ocrApply').addEventListener('click',()=>{
   if(busy||processing)return;syncSelections();const {day,entries,duplicates,invalid}=reviewRecords();
   if(!dayValid(day))return alert('일지 날짜를 확인하세요.');if(invalid||!entries.length)return render();

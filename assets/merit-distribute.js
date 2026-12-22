@@ -96,7 +96,10 @@ function unlockApp(pack){
     setItem(k,v){localStorage.setItem(prefix+k,seal(key,k,String(v)))}
    };
    const mainKey='mathkoni-merit-v1';
-   if(store.getItem(mainKey)===null)store.setItem(mainKey,JSON.stringify(payload.seed));
+   if(store.getItem(mainKey)===null){
+    payload.shortcuts.forEach((code,i)=>store.setItem(mainKey+'hot'+(i+1),code));
+    store.setItem(mainKey,JSON.stringify(payload.seed));
+   }
    const urls={};
    const js=source=>URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
    for(const [name,val] of Object.entries(payload.libs)){
@@ -112,7 +115,7 @@ function unlockApp(pack){
    document.body.append(frame);
    const w=frame.contentWindow,doc=frame.contentDocument;
    doc.open();
-   w.fileMode={store,urls,prefix,draft:recovered,lock:()=>lock(true),
+   w.fileMode={deploy:(pw,seed,shortcuts)=>createFile(pw,seed,shortcuts,payload.template,payload.libs),store,urls,prefix,draft:recovered,lock:()=>lock(true),
     encryptBackup:raw=>JSON.stringify({format:'merit-backup-v1',salt:pack.salt,box:seal(key,'backup-v1',raw)}),
     openBackup:obj=>obj.salt===pack.salt?read(key,'backup-v1',obj.box):null};
    for(const type of ['pointerdown','pointermove','keydown','wheel','input','scroll'])doc.addEventListener(type,e=>{if(e.isTrusted)touch()},{capture:true,passive:true});
@@ -160,18 +163,17 @@ function protect(){
   finally{fileMode.draft=null}
  });
 }
+function bindDeploy(build){
+ const by=id=>document.getElementById(id);
 const dialog=by('deployDialog');
 by('deployOpen').onclick=()=>{
- by('deployForm').reset();by('deployInfo').textContent='학생 '+data.students.length+'명 · 항목 '+data.items.length+'개 · 기존 입력 내역 제외';
+ if(document.querySelector('#studentRows input,#itemRows input'))return alert('수정 중인 명단이나 항목을 저장하거나 취소한 뒤 배포하세요.');
+ by('deployForm').reset();by('deployInfo').textContent=data.title+' · 학생 '+data.students.length+'명 · 항목 '+data.items.length+'개 · F1~F3 단축키 포함 · 입력 내역과 사진 제외';
  by('deployError').textContent='';dialog.showModal();by('deployPass').focus()
 };
 by('deployCancel').onclick=()=>dialog.close();
 dialog.onclose=()=>by('deployForm').reset();
 dialog.oncancel=e=>{if(by('deployGo').disabled)e.preventDefault()};
-async function get(url,binary=false){
- const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error('배포 파일 준비 실패 · '+res.status);
- return binary?new Uint8Array(await res.arrayBuffer()):res.text()
-}
 by('deployForm').onsubmit=async e=>{
  e.preventDefault();
  const out=by('deployError'),go=by('deployGo');
@@ -182,12 +184,31 @@ by('deployForm').onsubmit=async e=>{
  if(!storageReady()){out.textContent='저장 상태를 확인한 뒤 새로고침하세요.';return}
  go.disabled=by('deployCancel').disabled=true;out.textContent='암호화 파일을 준비하고 있습니다…';
  try{
+  const seed=validate({title:data.title,students:data.students,items:data.items,records:[]});
+  const shortcuts=[1,2,3].map(i=>by('hot'+i).value);
+  const output=await build(pw,seed,shortcuts);
+  if(!storageReady()||!dialog.isConnected||!window.frameElement&&window.fileMode)throw Error('저장 상태가 변경되었습니다. 다시 열어 확인하세요.');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([output],{type:'text/html;charset=utf-8'}));a.download='상벌점_단체입력_배포용_'+date()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);dialog.close();
+ }catch(err){out.textContent='배포 실패 · '+err.message}
+ finally{go.disabled=by('deployCancel').disabled=false}
+};
+}
+async function createFile(pw,seed,shortcuts,template,libs){
+  const cipher=libs['cipher.txt'];
   const {b64,random,derive,seal}=portable(),salt=b64(random(16)),id=crypto.randomUUID();
   const key=await derive(pw,salt);
-  const seed={title:data.title,students:data.students,items:data.items,records:[],trash:[],photoState:{}};
+  const pack={salt,id,check:seal(key,'check','merit'),body:seal(key,'payload',JSON.stringify({template,libs,seed,shortcuts}))};
+  return '<!doctype html><html lang="ko"><meta charset="utf-8"><title>상벌점 단체입력 · 잠금</title><style>body{margin:0;background:#f3f6fa;display:grid;place-items:center;height:100vh;font:16px system-ui;color:#193553}form{padding:36px;background:white;width:340px;border:1px solid #d5dfeb;border-radius:16px}h2{margin-top:0}input,button{width:100%;padding:14px;font:inherit;border-radius:8px;box-sizing:border-box;border:1px solid #b5c4d5}button{margin-top:12px;color:white;border:none;background:#2157a5;cursor:pointer}#message{color:#98431a;font-size:14px}</style><form id="signIn"><h2>상벌점 단체입력</h2><p>배포 비밀번호를 입력하세요.</p><input type="password" id="pass" required autocomplete="off" aria-label="배포 비밀번호" autofocus><button>열기</button><div id="message" role="alert"></div></form><script>'+cipher+'\n'+portable.toString()+'\n'+createFile.toString()+'\n'+unlockApp.toString()+'\nunlockApp('+JSON.stringify(pack)+')<\/script></html>';
+}
+async function get(url,binary=false){
+ const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error('배포 파일 준비 실패 · '+res.status);
+ return binary?new Uint8Array(await res.arrayBuffer()):res.text()
+}
+bindDeploy(async(pw,seed,shortcuts)=>{
+  const {b64}=portable();
   const paths=['merit-aes-LICENSE.txt','merit-pdf/LICENSE.txt','ocr/LICENSE-core.txt','ocr/LICENSE-mnist-package.txt','ocr/LICENSE-tesseract.md','ocr/LICENSE-worker-bundle.txt','ocr/LICENSE-tesseract-bundle.txt','sheetjs-0.18.5/xlsx.full.min.js','ocr/tesseract.min.js','ocr/handwriting-digits.js','ocr/worker.min.js','ocr/tesseract-core-lstm.wasm.js','ocr/eng.traineddata.gz','merit-pdf/pdf.min.mjs','merit-pdf/pdf.worker.min.mjs','merit-ocr.js'];
   const libs={};
-  const [html,cipher]=await Promise.all([get(location.href),get(new URL('merit-aes.js',assetBase)),...paths.map(async path=>{
+  const [html,cipher,formBytes]=await Promise.all([get(location.href),get(new URL('merit-aes.js',assetBase)),get(new URL('merit-daily.hwpx',assetBase),true),...paths.map(async path=>{
    const binary=path.endsWith('.gz'),value=await get(new URL(path,assetBase),binary);libs[path.split('/').pop()]=binary?b64(value):value
   })]);
   if(!html.includes('<!--release-start-->')||!html.includes('id="ocrPanel"'))throw Error('최신 화면으로 새로고침하세요.');
@@ -198,8 +219,9 @@ by('deployForm').onsubmit=async e=>{
    .replace("import('./merit-pdf/pdf.min.mjs')","import(fileMode.urls['pdf.min.mjs'])")
    .replace("new URL('../assets/merit-pdf/pdf.worker.min.mjs',location.href).href","fileMode.urls['pdf.worker.min.mjs']");
   const checkUI='<button type="button" id="lockFile" title="10분 미사용 시 같은 브라우저에서 이 배포본의 모든 창이 잠깁니다.">잠금</button>';
-  const template=html.replace('학생 명단, 상벌점 항목, 입력 내역을 한 파일로 저장합니다.','전체·직전·일일 백업은 배포 비밀번호로 암호화됩니다. 엑셀 파일은 암호화되지 않습니다.').replace(/<script src="\.\.\/assets\/entry-lock[\s\S]*?<title>/,'<title>')
-   .replace(/<!--release-start-->[\s\S]*?<!--release-end-->/,checkUI)
+  if(!html.includes('href="../assets/merit-daily.hwpx"')||formBytes[0]!==80||formBytes[1]!==75)throw Error('신규 일지를 불러오지 못했습니다. 새로고침 후 다시 시도하세요.');
+  const template=html.replace('../assets/merit-daily.hwpx','data:application/octet-stream;base64,'+b64(formBytes)).replace('학생 명단, 상벌점 항목, 입력 내역을 한 파일로 저장합니다.','전체·직전·일일 백업은 배포 비밀번호로 암호화됩니다. 엑셀 파일은 암호화되지 않습니다.').replace(/<script src="\.\.\/assets\/entry-lock[\s\S]*?<title>/,'<title>')
+   .replace(/<!--release-start-->[\s\S]*?<!--release-end-->/,()=>checkUI+html.slice(html.indexOf('<button id="deployOpen"'),html.indexOf('<!--release-end-->')).replace('HTML 배포','HTML 재배포'))
    .replace(/<script src="\.\.\/assets\/merit-distribute[^>]*><\/script>/,'')
    .replace(/<script src="\.\.\/assets\/xlsx-loader[^>]*><\/script>/,'<script src="__LIB_xlsx.full.min.js__"></script><script>window.mathkoniLoadXlsx=async()=>window.XLSX</script>')
    .replace(/src="\.\.\/assets\/(?:ocr\/)?([\w.-]+)(?:\?[^"]*)?"/g,'src="__LIB_$1__"')
@@ -207,11 +229,8 @@ by('deployForm').onsubmit=async e=>{
    .replace("sessionStorage.getItem('mathkoni-merit-mode')==='manual'?'manual':'photo'","'photo'")
    .replace('e.key===KEY','e.key===fileMode.prefix+KEY')
    .replace("script-src 'self'","script-src 'self' blob:").replace("connect-src 'self'","connect-src blob:")
-   .replace('</body>','<script>('+protect.toString()+')()</script></body>');
-  const pack={salt,id,check:seal(key,'check','merit'),body:seal(key,'payload',JSON.stringify({template,libs,seed}))};
-  const output='<!doctype html><html lang="ko"><meta charset="utf-8"><title>상벌점 단체입력 · 잠금</title><style>body{margin:0;background:#f3f6fa;display:grid;place-items:center;height:100vh;font:16px system-ui;color:#193553}form{padding:36px;background:white;width:340px;border:1px solid #d5dfeb;border-radius:16px}h2{margin-top:0}input,button{width:100%;padding:14px;font:inherit;border-radius:8px;box-sizing:border-box;border:1px solid #b5c4d5}button{margin-top:12px;color:white;border:none;background:#2157a5;cursor:pointer}#message{color:#98431a;font-size:14px}</style><form id="signIn"><h2>상벌점 단체입력</h2><p>배포 비밀번호를 입력하세요.</p><input type="password" id="pass" required autocomplete="off" aria-label="배포 비밀번호" autofocus><button>열기</button><div id="message" role="alert"></div></form><script>'+cipher+'\n'+portable.toString()+'\n('+unlockApp.toString()+')('+JSON.stringify(pack)+')</script></html>';
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([output],{type:'text/html;charset=utf-8'}));a.download='상벌점_단체입력_배포용_'+date()+'.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);dialog.close();
- }catch(err){out.textContent='배포 실패 · '+err.message}
- finally{go.disabled=by('deployCancel').disabled=false}
-};
+   .replace('</body>','<script>('+protect.toString()+')();('+bindDeploy.toString()+')(fileMode.deploy)</script></body>');
+  libs['cipher.txt']=cipher;
+  return createFile(pw,seed,shortcuts,template,libs);
+});
 })();

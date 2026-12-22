@@ -77,13 +77,14 @@ nav.entry-modes .entry-record-link{margin:0 10px}
 #management>summary{font-size:15px;color:#284461}
 #recycle{color:#175e46;border-color:#abcfc1}
 dialog{border:1px solid #d4deeb;color:#193553;border-radius:14px;padding:24px}dialog::backdrop{background:#142c4960}#deployForm label{display:grid;gap:6px;margin:16px 0}#deployForm .row{justify-content:flex-end}#deployError,#checkError{color:#943608}#deployForm p{line-height:1.65}
+#dailyForm{display:inline-flex;align-items:center;gap:6px;background:#eff6ff;color:#174d93;border:1px solid #aac6e9;border-radius:7px;padding:9px 13px;text-decoration:none;font-size:14px;font-weight:700}#dailyForm:hover,#dailyForm:focus-visible{background:#dbeafe;border-color:#3065ab}
 </style></head><body><main><div class="row heading"><h1 id="schoolTitle">2026 온천중학교 상벌점 단체입력</h1><div class="row"><span id="backupInfo" class="muted" hidden></span><!--release-start--><script src="../assets/merit-aes.js"></script><button id="deployOpen" class="primary" type="button">HTML 배포</button>
 <dialog id="deployDialog"><form id="deployForm">
 <h2>비밀번호로 보호된 HTML 만들기</h2>
 <p id="deployInfo"></p>
 <label>배포 비밀번호 <input type="password" id="deployPass" required autocomplete="new-password" placeholder="12자 이상"></label>
 <label>비밀번호 확인 <input type="password" id="deployRepeat" required autocomplete="new-password"></label>
-<p>파일을 열거나 잠금을 풀 때만 비밀번호를 확인합니다.<br>잠금 해제 후 명단 전체와 백업·엑셀 다운로드에 접근할 수 있습니다.<br>10분 미사용 시 같은 브라우저의 배포본 창이 함께 잠깁니다.<br>배포본의 백업은 암호화되며 엑셀은 암호화되지 않습니다.<br>비밀번호는 복구할 수 없습니다. 파일과 따로 전달하세요.<br>배포받은 PC에서 입력한 자료는 해당 브라우저에만 저장됩니다.</p>
+<p>파일을 열거나 잠금을 풀 때만 비밀번호를 확인합니다.<br>잠금 해제 후 명단 조회, 백업·엑셀 다운로드, HTML 재배포가 가능합니다.<br>10분 미사용 시 같은 브라우저의 배포본 창이 함께 잠깁니다.<br>배포본의 백업은 암호화되며 엑셀은 암호화되지 않습니다.<br>새 파일의 비밀번호는 기존 파일에 영향을 주지 않습니다.<br>비밀번호는 복구할 수 없습니다. 파일과 따로 전달하세요.<br>배포받은 PC에서 입력한 자료는 해당 브라우저에만 저장됩니다.</p>
 <p id="deployError" role="alert"></p>
 <div class="row"><button type="button" id="deployCancel">취소</button><button class="primary" id="deployGo">HTML 다운로드</button></div>
 </form></dialog><!--release-end--><span id="status" class="status" role="status"></span><span class="muted">개인 PC 저장</span></div></div><details id="management"><summary>설정 및 관리</summary>
@@ -123,7 +124,7 @@ dialog{border:1px solid #d4deeb;color:#193553;border-radius:14px;padding:24px}di
  <a href="#recordsPanel" class="entry-record-link">입력 내역으로 ↓</a>
 </nav>
 <section id="ocrPanel" aria-labelledby="ocrHeading">
- <div class="ocr-heading"><div><h2 id="ocrHeading">등교맞이 일지 이미지·PDF 자동 인식</h2><p class="ocr-note">신규 일지 전용 · 파일은 이 PC에서만 처리됩니다.</p></div><button type="button" id="ocrRoster"></button></div>
+ <div class="ocr-heading"><div class="row"><div><h2 id="ocrHeading">등교맞이 일지 이미지·PDF 자동 인식</h2><p class="ocr-note">신규 일지 전용 · 파일은 이 PC에서만 처리됩니다.</p></div><a id="dailyForm" href="../assets/merit-daily.hwpx" download="선도부_등교맞이_일지.hwpx"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>신규 일지 다운로드 (.hwpx)</a></div><button type="button" id="ocrRoster"></button></div>
  <div class="ocr-input-row"><div id="ocrUpload" class="ocr-upload">
   <div><strong id="ocrUploadTitle">이미지·PDF를 놓거나 선택하세요 · 최대 5장</strong><span id="ocrFilename">JPG · PNG · WEBP · BMP · GIF · AVIF · PDF / 파일당 30MB</span></div>
   <button id="ocrPick" class="primary" type="button">파일 선택</button><input multiple id="ocrFile" type="file" accept="image/jpeg,image/png,image/webp,image/bmp,image/gif,image/avif,application/pdf,.pdf,.jpg,.jpeg,.png,.webp,.bmp,.gif,.avif" hidden>
@@ -535,4 +536,4 @@ $('setupFile').onchange=async e=>{
 function setInputMode(mode){const photo=mode==='photo';$('ocrPanel').hidden=!photo;$('manualEntry').hidden=photo;$('modePhoto').classList.toggle('active',photo);$('modeManual').classList.toggle('active',!photo);$('modePhoto').setAttribute('aria-pressed',String(photo));$('modeManual').setAttribute('aria-pressed',String(!photo));try{sessionStorage.setItem('mathkoni-merit-mode',mode)}catch(e){}}
 $('modePhoto').onclick=()=>setInputMode('photo');$('modeManual').onclick=()=>setInputMode('manual');try{setInputMode(sessionStorage.getItem('mathkoni-merit-mode')==='manual'?'manual':'photo')}catch(e){setInputMode('photo')}
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){if(window.fileMode&&storageReady())return;blocked=true;status('다른 창 변경 · 자동저장 차단',true);document.dispatchEvent(new Event('merit-ocr-storage'))}});render();
-</script><script src="../assets/ocr/tesseract.min.js" defer></script><script src="../assets/ocr/handwriting-digits.js?v=1" defer></script><script src="../assets/merit-ocr.js?v=13" defer></script><script src="../assets/merit-distribute.js?v=4"></script></body></html>
+</script><script src="../assets/ocr/tesseract.min.js" defer></script><script src="../assets/ocr/handwriting-digits.js?v=1" defer></script><script src="../assets/merit-ocr.js?v=13" defer></script><script src="../assets/merit-distribute.js?v=5"></script></body></html>

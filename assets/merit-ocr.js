@@ -22,7 +22,7 @@
  let source=null,gridGeometry=null,quad=[],editing=false,cells=[],showAll=false,filter='all',busy=false,token=0,worker=null,lastBatch=[],lastDate='',loadName='',refreshQueued=false;
  const setStatus=s=>$('ocrStatus').textContent=s;
  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
- function updateButtons(){const loaded=Boolean(source);$('ocrTools').hidden=!loaded&&!busy;$('ocrRun').disabled=busy||!loaded||quad.length!==4||!layout;$('ocrCorners').disabled=busy||!loaded;$('ocrCancel').disabled=!busy;$('ocrCancel').hidden=!busy;$('ocrClear').disabled=busy||!loaded;$('ocrClear').hidden=!loaded;$('ocrRotateLeft').disabled=busy||!loaded;$('ocrRotateRight').disabled=busy||!loaded;file.disabled=busy;$('ocrPick').disabled=busy;$('ocrPick').textContent=loaded?'다른 사진 선택':'사진 선택 / 촬영';$('ocrDate').disabled=busy;$('ocrMemo').disabled=busy;$('ocrToday').disabled=busy;$('ocrLayout').disabled=busy;$('ocrProgress').hidden=!busy;updateCount(); }
+ function updateButtons(){const loaded=Boolean(source);$('ocrTools').hidden=!loaded&&!busy;$('ocrRun').disabled=busy||!loaded||quad.length!==4||!layout;$('ocrCorners').disabled=busy||!loaded;$('ocrCancel').disabled=!busy;$('ocrCancel').hidden=!busy;$('ocrClear').disabled=busy||!loaded;$('ocrClear').hidden=!loaded;$('ocrRotateLeft').disabled=busy||!loaded;$('ocrRotateRight').disabled=busy||!loaded;file.disabled=busy;$('ocrPick').disabled=busy;$('ocrPick').textContent=loaded?'사진 추가':'사진 선택';$('ocrDate').disabled=busy;$('ocrMemo').disabled=busy;$('ocrToday').disabled=busy;$('ocrLayout').disabled=busy;$('ocrProgress').hidden=!busy;updateCount(); }
  function showPhoto(){ if(!source)return; const scale=Math.min(1,850/source.width); preview.width=Math.round(source.width*scale);preview.height=Math.round(source.height*scale);const ctx=preview.getContext('2d');ctx.drawImage(source,0,0,preview.width,preview.height);ctx.strokeStyle='#0878e5';ctx.fillStyle='#0878e5';ctx.lineWidth=3;ctx.beginPath();quad.forEach((p,i)=>{const x=p.x*preview.width,y=p.y*preview.height;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});if(quad.length===4)ctx.closePath();ctx.stroke();quad.forEach((p,i)=>{const x=p.x*preview.width,y=p.y*preview.height;ctx.beginPath();ctx.arc(x,y,7,0,2*Math.PI);ctx.fill();ctx.fillStyle='white';ctx.font='bold 12px sans-serif';ctx.fillText(String(i+1),x+10,y+4);ctx.fillStyle='#0878e5'}); }
  function grayscale(c){const d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data;const a=new Uint8Array(c.width*c.height);for(let i=0,j=0;i<d.length;i+=4,j++)a[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;return a;}
  function lines(gray,w,h,vertical,top=0,bottom=h){const length=vertical?w:h,along=vertical?h:w;const margin=Math.ceil(along*.22),stride=length+2*margin;const slopes=Array.from({length:37},(_,i)=>(i-18)*.0125);const bins=slopes.map(()=>new Uint16Array(stride));
@@ -137,6 +137,73 @@
  async function readCell(getWorker,c,current){if(c.layout==='columns')return readNewCell(getWorker,c,current);const w=await getWorker();if(!w||current!==token)return;const top=cropPart(c.raw,0,0,1,.61),topClean=cropPart(c.clean,0,0,1,.62),left=cropPart(c.raw,0,0,.64,.58);const tries=[[c.raw,'11',true],[top,'7',true],[top,'7',false],[left,'13',false],[topClean,'13',true]];if(c.ink>c.raw.width*c.raw.height*.10)tries.push([cropPart(c.raw,.45,0,1,.65),'7',false]);const candidates=new Map(),bad=new Map(),short=new Map();for(const [img,mode,binary] of tries){if(current!==token)return;await w.setParameters({tessedit_pageseg_mode:mode});const result=await w.recognize(prepared(img,binary));const a=readCandidates(result.data.text,c);const collect=(map,arr)=>{for(const x of new Set(arr))map.set(x,(map.get(x)||0)+1);};collect(candidates,a.exact);collect(bad,a.mismatch);collect(short,a.short);}
   const max=Math.max(0,...candidates.values());let values=[...candidates].filter(([x,n])=>n>=Math.max(1,max-1)).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);if(values.length){c.text=values.join(' ');c.trust=values.length===1&&max>=2&&!bad.size;c.comment=values.length>1?'여러 학번 후보 · 원본에 실제 기재된 학번만 남기세요.':'OCR 후보 · 원본 대조 필요';if(values.length>1)c.alts=values;}else if(bad.size){c.text=[...bad].sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join(' ');c.comment='학반 불일치 OCR 후보 · 확인/수정 필요';}else if(short.size&&Math.max(...short.values())>=2){c.text=[...short].filter(x=>x[1]>=2).map(x=>x[0]).join(' ');c.comment='번호 일부 인식 · 학반 결합 후보, 원본 필수 확인';}else c.comment='자동 학번 확인 불가 · 원본 확인';
  }
+  const pages=[],tabs=$('photoTabs');let idx=-1,processing=false,abort=false,zoom=1;
+ function stash(){if(idx<0)return;Object.assign(pages[idx],{source,gridGeometry,quad,layout,editing,cells,loadName,day:$('ocrDate').value,memo:$('ocrMemo').value,choice:$('ocrLayout').value,msg:$('ocrStatus').textContent});}
+ function openPage(i){
+  if(busy||processing||!pages[i])return;stash();idx=i;const p=pages[i];
+  ({source,gridGeometry,quad,layout,editing,cells,loadName}=p);
+  $('ocrDate').value=p.day;$('ocrMemo').value=p.memo;previousLayoutChoice=$('ocrLayout').value=p.choice;
+  $('ocrFilename').textContent=loadName;setStatus(p.msg);filter='all';showAll=false;zoom=1;preview.style.width='100%';cornerGuide();showPhoto();$('ocrPhotoRegion').open=true;updateButtons();render();
+ }
+ function drawTabs(){
+  tabs.replaceChildren();pages.forEach((p,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' · '+p.loadName+(p.cells.length?'':' · 표 확인');b.title=p.loadName;b.className=i===idx?'primary':'';b.disabled=busy||processing;b.onclick=()=>openPage(i);tabs.append(b)});
+  $('savePhotos').hidden=pages.length<2;$('savePhotos').disabled=busy||processing||blocked;
+  $('dateHint').textContent=pages[idx]?.hint||'';
+ }
+ function turn(img,n){const out=canvas(n%2?img.height:img.width,n%2?img.width:img.height),ctx=out.getContext('2d');ctx.translate(out.width/2,out.height/2);ctx.rotate(n*Math.PI/2);ctx.drawImage(img,-img.width/2,-img.height/2);return out}
+ async function suggestDate(p){
+  if(p.quad.length!==4||!window.Tesseract)return;
+  const [a,b]=p.quad,dy=(p.quad[3].y-a.y)/(p.layout==='class'?22:25);
+  const point=(u,v)=>({x:a.x+u*(b.x-a.x),y:a.y+u*(b.y-a.y)-dy*v});
+  const strip=rectify(p.source,[point(.02,4),point(.42,4),point(.42,1.6),point(.02,1.6)],820,180);
+  const base=new URL('../assets/ocr/',location.href).href;
+  let w;try{
+   w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base+'tesseract-core-lstm.wasm.js',langPath:base,workerBlobURL:false,cacheMethod:'none'});
+   await w.setParameters({tessedit_char_whitelist:'0123456789./- ',tessedit_pageseg_mode:'6'});
+   const t=(await w.recognize(strip)).data.text;
+   const m=t.match(/\b(20\d\d)\D{1,4}(\d{1,2})\D{1,4}(\d{1,2})\b/);
+   if(m){const v=m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');if(dayValid(v))p.hint='사진 날짜 후보 '+v;}
+  }catch{}finally{if(w)await w.terminate().catch(()=>{});}
+ }
+ $('dateHint').onclick=()=>{const v=pages[idx]?.hint?.slice(-10);if(dayValid(v)){$('ocrDate').value=v;render()}};
+ async function enqueue(files){
+  if(processing||busy||!files.length)return;processing=true;abort=false;stash();const first=pages.length;let skipped=0;
+  try{for(const f of files){
+   if(abort)break;if(pages.length>=5||f.size>31457280){skipped++;continue}
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await f.arrayBuffer())),v=>v.toString(16).padStart(2,'0')).join('');
+   if(pages.some(p=>p.hash===hash)){skipped++;continue}
+   if(data.records.some(r=>r.photo===hash)&&!confirm('이 사진으로 등록한 내역이 있습니다. 다시 검토할까요?')){skipped++;continue}
+   stash();const prev=idx;idx=-1;const old=source;const oldMemo=$('ocrMemo').value;if(old)$('ocrMemo').value='';
+   await loadPhoto(f);
+   if(source===old){$('ocrMemo').value=oldMemo;idx=prev;skipped++;continue}
+   idx=pages.length;pages.push({hash});stash();drawTabs();
+   if(!abort){const page=pages[idx];suggestDate(page).catch(()=>{}).then(()=>{if(pages[idx]===page)drawTabs()})}
+  }}finally{processing=false;updateButtons();if(pages[first])openPage(first);else drawTabs();if(skipped)setStatus($('ocrStatus').textContent+' · 중복 또는 불러올 수 없는 사진 '+skipped+'장 제외 (한 번에 최대 5장)');}
+ }
+ function saveAll(){
+  if(busy||processing)return;stash();const before=idx,added=[],seen=new Set(),batch=uid(),lines=[];
+  for(let i=0;i<pages.length;i++){
+   openPage(i);const {day,entries}=reviewRecords();
+   if(!dayValid(day)||!cells.length){alert((i+1)+'번째 사진의 날짜와 표 범위를 확인하세요.');return}
+   let n=0;for(const {student,item} of entries){const k=recordKey(idOf(student),item.code,day);if(seen.has(k))continue;seen.add(k);n++;added.push({...student,id:uid(),code:item.code,date:day,time:day,points:item.points,memo:$('ocrMemo').value.trim(),photo:pages[i].hash,batch})}
+   lines.push((i+1)+'번 · '+day+' · '+n+'건 / 확인 필요 '+getStats().review+'칸');
+  }
+  openPage(before);if(!added.length)return setStatus('새로 등록할 기록이 없습니다.');
+  if(!confirm(lines.join('\n')+'\n중복과 미선택 기록을 제외한 '+added.length+'건을 등록할까요?'))return;
+  runSave(added);for(const p of pages)for(const c of p.cells)if(c.checked)c.savedDay=p.day;lastBatch=added.map(r=>r.id);lastDate='사진 '+pages.length+'장';drawRecords();render();setStatus(added.length+'건 등록 완료');
+ }
+ $('savePhotos').onclick=()=>window.run(saveAll);
+ function runSave(rows){storeChange(()=>{data.records=[...data.records,...rows]});remember(rows)}
+ function highlight(c){
+  if(!source||!quad.length)return;showPhoto();const ctx=preview.getContext('2d'),n=layout==='columns'?25:22,cols=layout==='columns'?NEW_COLS:[0,.09,.235,.437,.61,.795,1],j=layout==='columns'?2*c.c:c.c+1;
+  ctx.beginPath();for(const [x,y] of [[j,c.r],[j+(layout==='columns'?2:1),c.r],[j+(layout==='columns'?2:1),c.r+1],[j,c.r+1]]){
+   const u=cols[x],v=y/n,g=gridGeometry;
+   const at=k=>(1-v)*((1-u)*quad[0][k]+u*quad[1][k])+v*((1-u)*quad[3][k]+u*quad[2][k]);
+   const pt=g?intersect(g.horizontal[y],g.vertical[x],g.w,g.h):{x:at('x'),y:at('y')};ctx.lineTo(pt.x*preview.width,pt.y*preview.height)
+  }ctx.closePath();ctx.fillStyle='#ffbe0044';ctx.fill();ctx.strokeStyle='#db5200';ctx.stroke();
+ }
+ for(const [id,k] of [['plus',1.25],['minus',.8]])$(id).onclick=()=>{zoom=Math.min(4,Math.max(1,zoom*k));preview.style.width=zoom*100+'%'};
+
  function activeCells(){return cells.filter(c=>c.occupied||c.text||c.checked);}
  function allDuplicate(c,v=matchCell(c)){const day=$('ocrDate').value;return dayValid(day)&&v.ok&&v.students.every(st=>alreadyRecorded(idOf(st),v.item.code,day));}
  function needsReview(c,v=matchCell(c)){return !allDuplicate(c,v)&&(!v.ok||(!c.trust&&c.manualSelect!==true));}
@@ -152,12 +219,12 @@
   return v;
  }
  function syncSelections(){for(const c of cells)syncSelection(c);}
- function reviewedEdit(c){c.trust=true;c.manualSelect=undefined;c.alts=[];c.studentSig='';c.manuallyChanged=true;c.comment='직접 수정';}
+ function reviewedEdit(c){c.savedDay='';c.trust=true;c.manualSelect=undefined;c.alts=[];c.studentSig='';c.manuallyChanged=true;c.comment='직접 수정';}
  function recordOptions(select,short=false){select.replaceChildren(new Option('벌점 항목 선택',''));for(const i of data.items.filter(i=>i.category==='demerit'&&i.points<0)){const desc=short&&i.desc.length>22?i.desc.slice(0,22)+'…':i.desc;const opt=new Option(i.code+' · '+desc+' ('+i.points+'점)',i.code);opt.title=i.desc;select.append(opt)}}
  function reviewRecords(){const day=$('ocrDate').value,unique=new Map();let duplicates=0,invalid=0;for(const c of cells){if(!c.checked)continue;const v=matchCell(c);if(!v.ok){invalid++;continue;}for(const st of v.students){const k=recordKey(idOf(st),v.item.code,day);if(unique.has(k)||alreadyRecorded(idOf(st),v.item.code,day)){duplicates++;continue;}unique.set(k,{student:st,item:v.item});}}return {day,entries:[...unique.values()],duplicates,invalid};}
  function stat(label,value,clazz=''){const div=document.createElement('div');div.className='ocr-stat '+clazz;const span=document.createElement('span');span.textContent=label;const b=document.createElement('b');b.textContent=value;div.append(span,b);return div;}
  function getStats(){const active=activeCells(),items=active.map(c=>({c,v:matchCell(c)})),review=items.filter(({c,v})=>needsReview(c,v)).length,duplicate=items.filter(({c,v})=>allDuplicate(c,v)).length;return {active,review,duplicate};}
- function updateCount(){
+ function updateCount(){drawTabs();
   const {day,entries,duplicates,invalid}=reviewRecords(),{active,review,duplicate}=getStats();
   const counts=new Map();for(const {item} of entries)counts.set(item.code,(counts.get(item.code)||0)+1);
   $('ocrSummary').replaceChildren(stat('인식된 기록 칸',active.length),stat('등록 예정',entries.length+'건','ready'),stat('확인 필요',review+'칸',review?'attn':''),stat('이미 등록',duplicate+'칸'));
@@ -165,7 +232,7 @@
   $('ocrApplySummary').textContent=dayValid(day)?day+' · '+entries.length+'건 등록 예정':'일지 날짜를 입력하세요';
   const breakdown=[...counts].map(([code,n])=>{const i=data.items.find(x=>x.code===code);const cat=suggested.findIndex(x=>x?.[0]===code);return (cat>=0?categories[cat]:code)+' '+n+'건'+(i?' ('+i.points+'점씩)':'')}).join(' · ');
   $('ocrApplyDetail').textContent=[breakdown,review?'확인 필요 '+review+'칸은 등록 대상에서 제외됩니다.':'',duplicate+duplicates?'중복 기록은 추가하지 않습니다.':'',dayValid(day)?'사진 날짜와 학번을 확인한 뒤 등록하세요.':''].filter(Boolean).join(' / ');
-  const ready=storageReady();$('ocrApply').disabled=busy||!ready||!dayValid(day)||entries.length===0||invalid>0;if(!ready)$('ocrApplyDetail').textContent='다른 창의 변경 또는 저장 오류 · 백업 후 새로고침이 필요합니다.';
+  const ready=storageReady();$('ocrApply').disabled=busy||!ready||!dayValid(day)||entries.length===0||invalid>0||processing;if(!ready)$('ocrApplyDetail').textContent='다른 창의 변경 또는 저장 오류 · 백업 후 새로고침이 필요합니다.';
   $('ocrSelectMatched').disabled=busy||!active.some(c=>c.trust&&!c.checked&&matchCell(c).ok&&!allDuplicate(c));$('ocrSelectNone').disabled=busy||!cells.some(c=>c.checked);
   $('ocrShowAll').disabled=busy||!cells.length;$('ocrBlankCategory').hidden=!showAll;$('ocrBlankCategory').disabled=busy;
   $('ocrRoster').textContent=data.students.length?'학생 명단 '+data.students.length+'명 연결됨':'명단 불러오기 필요 · 클릭';
@@ -186,9 +253,9 @@
   syncSelections();renderGroups();if(activeCells().some(c=>!itemFor(c)))$('ocrGroupSettings').open=true;
   const choice=$('ocrBlankCategory').value;const base=showAll?cells.filter(c=>choice===''||c.c===Number(choice)):activeCells(),shown=base.filter(c=>filter==='all'||filter==='review'&&needsReview(c)||filter==='selected'&&c.checked||filter==='duplicate'&&allDuplicate(c));
   if(!shown.length){const e=document.createElement('div');e.className='ocr-empty';e.textContent=filter==='review'?'확인할 기록이 없습니다.':filter==='selected'?'선택된 기록이 없습니다.':filter==='duplicate'?'이미 등록된 기록이 없습니다.':'기록을 찾지 못했습니다. ‘누락 기록 찾기’에서 직접 추가할 수 있습니다.';host.append(e);updateCount();return;}
-  const table=document.createElement('table');table.innerHTML='<colgroup><col style="width:84px"><col style="width:145px"><col style="width:160px"><col style="width:25%"><col><col style="width:58px"></colgroup><thead><tr><th>기록 위치</th><th>원본 학번</th><th>학번 수정</th><th>벌점 항목</th><th>명단 확인</th><th>등록</th></tr></thead>';
+  if(!showAll)shown.sort((a,b)=>Number(needsReview(b))-Number(needsReview(a)));const table=document.createElement('table');table.innerHTML='<colgroup><col style="width:84px"><col style="width:145px"><col style="width:160px"><col style="width:25%"><col><col style="width:58px"></colgroup><thead><tr><th>기록 위치</th><th>원본 학번</th><th>학번 수정</th><th>벌점 항목</th><th>명단 확인</th><th>등록</th></tr></thead>';
   const body=document.createElement('tbody');for(const c of shown){
-   const tr=document.createElement('tr'),pos=document.createElement('td');pos.className='ocr-pos';pos.textContent=position(c);
+   const tr=document.createElement('tr'),pos=document.createElement('td');tr.onfocusin=tr.onmouseenter=()=>highlight(c);pos.className='ocr-pos';pos.textContent=position(c);
    const photo=document.createElement('td');photo.className='ocr-preview-cell';const img=document.createElement('img');img.src=(c.idRaw||c.raw).toDataURL('image/webp',.92);img.alt=position(c)+' 기록';img.tabIndex=0;img.setAttribute('role','button');img.setAttribute('aria-label',position(c)+' 원본 확대');
    const zoom=()=>{const d=$('ocrImageDialog');$('ocrImageLabel').textContent=pos.textContent;$('ocrImageLarge').src=c.raw.toDataURL('image/webp',.95);if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')};img.onclick=zoom;img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zoom();}};photo.append(img);
    const td=document.createElement('td');td.className='ocr-id';const input=document.createElement('input');input.type='text';input.inputMode='numeric';input.autocomplete='off';input.setAttribute('aria-label',position(c)+' 학번');input.value=c.text;input.placeholder=c.layout==='columns'?'학번':'번호/학번';input.disabled=busy;td.append(input);
@@ -220,57 +287,57 @@
   }catch(e){if(current===token)setStatus('자동 인식 일부 실패: '+(e.message||'OCR 오류')+' · 발견된 기록 칸에서 직접 수정할 수 있습니다.');}
   finally{if(current===token){if(worker){try{await worker.terminate()}catch(e){}worker=null;}busy=false;updateButtons();render();}}
  }
- async function detectAndRun(){
+ async function detectAndRun(rotate=false){
   if(!source)return;const current=++token;busy=true;quad=[];gridGeometry=null;resetReview();$('ocrPhotoRegion').hidden=false;setStatus('일지 양식과 표 위치 확인 중…');updateButtons();await new Promise(r=>setTimeout(r,30));if(current!==token)return;
-  try{const q=autoQuad(source);cornerGuide();busy=false;if(q){quad=q;editing=false;showPhoto();$('ocrPhotoRegion').open=false;updateButtons();run();}else{editing=true;$('ocrPhotoRegion').open=true;showPhoto();setStatus('표 위치를 찾지 못했습니다. 양식을 선택하고 기록 영역의 네 모서리를 지정하거나 사진을 회전해 주세요.');updateButtons();}}
+  try{let q=autoQuad(source);if(!q&&rotate){for(const n of [1,3,2]){const img=turn(source,n);q=autoQuad(img);if(q){source=img;break}}}cornerGuide();busy=false;if(q){quad=q;editing=false;showPhoto();$('ocrPhotoRegion').open=true;updateButtons();await run();}else{editing=true;$('ocrPhotoRegion').open=true;showPhoto();setStatus('표 위치를 찾지 못했습니다. 양식을 선택하고 기록 영역의 네 모서리를 지정하거나 사진을 회전해 주세요.');updateButtons();}}
   catch(e){busy=false;editing=true;$('ocrPhotoRegion').open=true;showPhoto();setStatus('표 확인 실패 · 사진을 회전하거나 표 영역을 직접 지정하세요.');updateButtons();}
  }
  function hasPending(){return activeCells().some(c=>!allDuplicate(c)&&c.manualSelect!==false);}
  function canReprocess(){return !cells.some(c=>c.manuallyChanged&&(c.occupied||c.text)&&!allDuplicate(c))||confirm('직접 수정하거나 선택한 인식 결과를 지우고 다시 인식할까요?');}
  async function loadPhoto(f){
-  if(!f||busy)return;if(source&&hasPending()&&!confirm('아직 등록하지 않은 사진 결과가 있습니다. 새 사진으로 바꿀까요?'))return;
+  if(!f||busy)return;
   if(f.size>30*1024*1024){setStatus('30MB 이하 사진을 선택해 주세요.');return;}
   const current=++token;busy=true;setStatus('사진 읽는 중…');updateButtons();
-  try{const url=URL.createObjectURL(f);let img;try{img=new Image();img.src=url;await img.decode();}finally{URL.revokeObjectURL(url);}if(current!==token)return;const k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));const next=canvas(Math.round(img.naturalWidth*k),Math.round(img.naturalHeight*k));next.getContext('2d').drawImage(img,0,0,next.width,next.height);source=next;loadName=f.name||'붙여넣은 사진';$('ocrFilename').textContent=loadName;$('ocrUploadTitle').textContent='사진 업로드 완료';busy=false;refreshDateDefault();detectAndRun();}
+  try{const url=URL.createObjectURL(f);let img;try{img=new Image();img.src=url;await img.decode();}finally{URL.revokeObjectURL(url);}if(current!==token)return;const k=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));const next=canvas(Math.round(img.naturalWidth*k),Math.round(img.naturalHeight*k));next.getContext('2d').drawImage(img,0,0,next.width,next.height);source=next;loadName=f.name||'붙여넣은 사진';$('ocrFilename').textContent=loadName;$('ocrUploadTitle').textContent='사진 업로드 완료';busy=false;refreshDateDefault();await detectAndRun(true);}
   catch(e){busy=false;setStatus('사진을 열 수 없습니다. JPG/PNG/WEBP 이미지로 다시 선택하세요.');updateButtons();}
  }
  function rotatePhoto(direction){if(!source||busy||!canReprocess())return;const next=canvas(source.height,source.width),ctx=next.getContext('2d');ctx.translate(next.width/2,next.height/2);ctx.rotate(direction*Math.PI/2);ctx.drawImage(source,-source.width/2,-source.height/2);source=next;detectAndRun();}
- file.addEventListener('change',()=>{const f=file.files?.[0];file.value='';loadPhoto(f)});
+ file.addEventListener('change',()=>{const fs=[...file.files];file.value='';enqueue(fs)});
  $('ocrPick').addEventListener('click',()=>file.click());$('ocrUpload').addEventListener('click',e=>{if(e.target.closest('button')||busy)return;file.click();});
  for(const event of ['dragenter','dragover'])$('ocrUpload').addEventListener(event,e=>{e.preventDefault();if(!busy)$('ocrUpload').classList.add('drag');});
  $('ocrUpload').addEventListener('dragleave',()=>$('ocrUpload').classList.remove('drag'));
- $('ocrUpload').addEventListener('drop',e=>{e.preventDefault();$('ocrUpload').classList.remove('drag');if(!busy)loadPhoto(e.dataTransfer?.files?.[0]);});
- document.addEventListener('paste',e=>{if(busy||$('ocrPanel').hidden||e.target?.matches?.('input,textarea,[contenteditable]'))return;const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();loadPhoto(f);}});
- preview.addEventListener('click',e=>{if(!editing||busy||!source)return;if(!layout){setStatus('양식에서 새 항목별 또는 기존 학반별 양식을 선택하세요.');return;}const b=preview.getBoundingClientRect();quad.push({x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height});if(quad.length===4){if(validQuad(quad)){editing=false;showPhoto();$('ocrPhotoRegion').open=false;run();return;}quad=[];setStatus('모서리 순서가 올바르지 않습니다. 왼쪽 위부터 다시 선택해 주세요.');}else setStatus('표 모서리 '+quad.length+'/4 선택');showPhoto();updateButtons();});
+ $('ocrUpload').addEventListener('drop',e=>{e.preventDefault();$('ocrUpload').classList.remove('drag');if(!busy)enqueue([...e.dataTransfer.files]);});
+ document.addEventListener('paste',e=>{if(busy||$('ocrPanel').hidden||e.target?.matches?.('input,textarea,[contenteditable]'))return;const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith('image/'));if(f){e.preventDefault();enqueue([f]);}});
+ preview.addEventListener('click',e=>{if(!editing||busy||!source)return;if(!layout){setStatus('양식에서 새 항목별 또는 기존 학반별 양식을 선택하세요.');return;}const b=preview.getBoundingClientRect();quad.push({x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height});if(quad.length===4){if(validQuad(quad)){editing=false;showPhoto();$('ocrPhotoRegion').open=true;run();return;}quad=[];setStatus('모서리 순서가 올바르지 않습니다. 왼쪽 위부터 다시 선택해 주세요.');}else setStatus('표 모서리 '+quad.length+'/4 선택');showPhoto();updateButtons();});
  $('ocrRun').addEventListener('click',()=>{if(!canReprocess())return;run()});
  let previousLayoutChoice=$('ocrLayout').value;$('ocrLayout').addEventListener('change',()=>{if(source&&!busy&&!canReprocess()){$('ocrLayout').value=previousLayoutChoice;return;}previousLayoutChoice=$('ocrLayout').value;if(source&&!busy)detectAndRun()});
  $('ocrRotateLeft').addEventListener('click',()=>rotatePhoto(-1));$('ocrRotateRight').addEventListener('click',()=>rotatePhoto(1));
  $('ocrSelectMatched').addEventListener('click',()=>{for(const c of activeCells())if(c.trust&&matchCell(c).ok&&!allDuplicate(c))c.manualSelect=true;render();});
  $('ocrSelectNone').addEventListener('click',()=>{for(const c of cells){c.manualSelect=false;c.manuallyChanged=true;}render();});
  $('ocrCorners').addEventListener('click',()=>{if(!source||busy||!canReprocess())return;quad=[];gridGeometry=null;editing=true;resetReview();$('ocrPhotoRegion').open=true;showPhoto();setStatus('기록 영역의 모서리를 왼쪽 위부터 시계 방향으로 클릭하세요. 네 번째 모서리 지정 후 자동 인식합니다.');updateButtons();});
- $('ocrCancel').addEventListener('click',async()=>{await stop();setStatus('인식을 중단했습니다. 현재까지의 결과를 수정하거나 다시 인식할 수 있습니다.');});
- $('ocrClear').addEventListener('click',async()=>{if(hasPending()&&!confirm('등록되지 않은 사진 결과를 지울까요?'))return;await stop();source=null;quad=[];gridGeometry=null;editing=false;loadName='';file.value='';$('ocrImageLarge').removeAttribute('src');preview.width=1;preview.height=1;$('ocrPhotoRegion').hidden=true;$('ocrUploadTitle').textContent='일지 사진을 여기에 놓거나 선택하세요';$('ocrFilename').textContent='JPG · PNG · WEBP / Ctrl+V로 이미지 붙여넣기';setStatus('사진을 지웠습니다. 저장된 벌점 내역은 그대로 유지됩니다.');resetReview();updateButtons();});
+ $('ocrCancel').addEventListener('click',async()=>{abort=true;await stop();setStatus('인식을 중단했습니다. 현재까지의 결과를 수정하거나 다시 인식할 수 있습니다.');});
+ $('ocrClear').addEventListener('click',async()=>{if(hasPending()&&!confirm('등록되지 않은 사진 결과를 지울까요?'))return;await stop();if(idx>=0)pages.splice(idx,1);idx=-1;if(pages.length){openPage(0);return}source=null;quad=[];gridGeometry=null;editing=false;loadName='';file.value='';$('ocrImageLarge').removeAttribute('src');preview.width=1;preview.height=1;$('ocrPhotoRegion').hidden=true;$('ocrUploadTitle').textContent='일지 사진을 여기에 놓거나 선택하세요';$('ocrFilename').textContent='JPG · PNG · WEBP / Ctrl+V로 이미지 붙여넣기';setStatus('사진을 지웠습니다. 저장된 벌점 내역은 그대로 유지됩니다.');resetReview();updateButtons();});
  $('ocrShowAll').addEventListener('click',()=>{showAll=!showAll;filter='all';$('ocrBlankCategory').value='';render();});
  $('ocrBlankCategory').addEventListener('change',render);
  document.querySelectorAll('[data-ocr-filter]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.ocrFilter;if(filter!=='all')showAll=false;render();}));
  let lastDefaultDate=date();function refreshDateDefault(){const today=date();$('ocrDate').max=today;if(!dayValid($('ocrDate').value)||$('ocrDate').value===lastDefaultDate)$('ocrDate').value=today;lastDefaultDate=today;}refreshDateDefault();$('ocrDate').addEventListener('change',render);$('ocrToday').addEventListener('click',()=>{lastDefaultDate=date();$('ocrDate').value=lastDefaultDate;render()});
  $('ocrRoster').title='명단 관리';$('ocrRoster').addEventListener('click',()=>{if(!data.students.length)$('importOriginal').click();else{$('management').open=true;$('management').scrollIntoView({block:'start'});}});
  $('ocrImageClose').addEventListener('click',()=>{const d=$('ocrImageDialog');if(typeof d.close==='function')d.close();else d.removeAttribute('open');$('ocrImageLarge').removeAttribute('src')});
- $('ocrExport').addEventListener('click',()=>$('export').click());
+ $('ocrExport').addEventListener('click',()=>{$('scope').value='new';$('export').click()});
  $('ocrApply').addEventListener('click',()=>{
-  if(busy)return;syncSelections();const {day,entries,duplicates,invalid}=reviewRecords();
+  if(busy||processing)return;syncSelections();const {day,entries,duplicates,invalid}=reviewRecords();
   if(!dayValid(day))return alert('일지 날짜를 확인하세요.');if(invalid||!entries.length)return render();
   if(blocked||localStorage.getItem(KEY)!==baseline)return alert('다른 창에서 변경되었거나 저장이 차단되었습니다. 백업 후 새로고침하세요.');
   // The visible, explicit date/count submit button is the confirmation; no additional modal is needed.
-  const before=data.records, memo=$('ocrMemo').value.trim(),added=entries.map(({student,item})=>({...student,id:uid(),code:item.code,date:day,time:day,memo,points:item.points}));
+  const batch=uid(),before=data.records, memo=$('ocrMemo').value.trim(),added=entries.map(({student,item})=>({...student,batch,photo:pages[idx]?.hash,id:uid(),code:item.code,date:day,time:day,memo,points:item.points}));
   data.records=[...before,...added];if(!save()){data.records=before;drawRecords();alert('저장 오류로 등록을 취소했습니다. 기존 기록은 유지됩니다.');return;}
-  lastBatch=added.map(x=>x.id);lastDate=day;for(const c of cells)if(allDuplicate(c))c.manualSelect=undefined;recordPage=0;drawRecords();render();$('ocrSavedText').textContent=day+' · '+added.length+'건 등록 완료';setStatus(added.length+'건 등록 완료'+(duplicates?' · 중복 '+duplicates+'건 제외':'')+(getStats().review?' · 확인 필요 '+getStats().review+'칸 남음':'')+'. 다음 사진을 선택하거나 엑셀을 다운로드하세요.');status('사진에서 '+added.length+'건 등록 · PC 자동저장');
+  remember(added);lastBatch=added.map(x=>x.id);lastDate=day;for(const c of cells)if(c.checked)c.savedDay=day;for(const c of cells)if(allDuplicate(c))c.manualSelect=undefined;recordPage=0;drawRecords();render();$('ocrSavedText').textContent=day+' · '+added.length+'건 등록 완료';setStatus(added.length+'건 등록 완료'+(duplicates?' · 중복 '+duplicates+'건 제외':'')+(getStats().review?' · 확인 필요 '+getStats().review+'칸 남음':'')+'. 다음 사진을 선택하거나 엑셀을 다운로드하세요.');status('사진에서 '+added.length+'건 등록 · PC 자동저장');
  });
  $('ocrUndo').addEventListener('click',()=>{
   if(busy||!lastBatch.length)return;if(blocked||localStorage.getItem(KEY)!==baseline)return alert('저장 충돌 상태입니다. 백업 후 새로고침해 주세요.');
   const before=data.records,ids=new Set(lastBatch);data.records=before.filter(r=>!ids.has(r.id));const n=before.length-data.records.length;if(!save()){data.records=before;alert('되돌리기 실패 · 현재 내역을 유지합니다.');return;}lastBatch=[];drawRecords();render();setStatus(lastDate+' · 방금 등록한 '+n+'건을 되돌렸습니다. 원본 확인 후 다시 등록할 수 있습니다.');
  });
- window.addEventListener('beforeunload',e=>{if(cells.some(c=>c.manuallyChanged&&(c.occupied||c.text)&&!allDuplicate(c)&&c.manualSelect!==false)){e.preventDefault();e.returnValue='';}});
+ window.addEventListener('beforeunload',e=>{if(pages.some((p,i)=>i!==idx&&p.cells.some(c=>c.checked&&c.manuallyChanged&&!c.savedDay))||cells.some(c=>c.manuallyChanged&&(c.occupied||c.text)&&!allDuplicate(c)&&c.manualSelect!==false)){e.preventDefault();e.returnValue='';}});
  document.addEventListener('merit-ocr-storage',()=>updateCount());
  document.addEventListener('merit-ocr-replace',()=>{lastBatch=[];clearIndexes();});
  document.addEventListener('merit-ocr-data',()=>{clearIndexes();if(refreshQueued)return;refreshQueued=true;queueMicrotask(()=>{refreshQueued=false;if(!busy)render();});});

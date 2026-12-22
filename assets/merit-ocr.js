@@ -425,5 +425,30 @@
  document.addEventListener('merit-ocr-storage',()=>updateCount());
  document.addEventListener('merit-ocr-replace',()=>{lastBatch=[];clearIndexes();});
  document.addEventListener('merit-ocr-data',()=>{clearIndexes();if(refreshQueued)return;refreshQueued=true;queueMicrotask(()=>{refreshQueued=false;if(!busy)render();});});
+ if(window.fileMode){
+  window.captureSheet=()=>{
+   stash();
+   const list=pages.slice();
+   if(idx<0&&loadingHash&&source&&!list.some(p=>p.source===source))list.push({hash:loadingHash,source,loadName,day:$('ocrDate').value,memo:$('ocrMemo').value,quad,gridGeometry,cells,editing:true,msg:'인식 중 잠금 · 다시 인식하세요.'});
+   return {idx,filter,showAll,zoom,scroll:$('ocrGrid').scrollTop,blank:$('ocrBlankCategory').value,
+    list:list.map(p=>({...p,source:p.source.toDataURL('image/png'),gridGeometry:p.gridGeometry&&{...p.gridGeometry,gray:undefined},cells:p.cells.map(({idRaw,raw,clean,parts,thumb,offsetRaw,...fields})=>fields)}))};
+  };
+  window.resumeSheet=async state=>{
+   if(!state.list.length)return;
+   for(const p of state.list){
+    const img=new Image();img.src=p.source;await img.decode();
+    source=canvas(img.width,img.height);source.getContext('2d').drawImage(img,0,0);
+    p.source=source;quad=p.quad;gridGeometry=p.gridGeometry;
+    if(p.cells.length){
+     const fresh=makeCells(gridGeometry?null:rectify(source,quad));
+     p.cells=p.cells.map(v=>Object.assign(fresh[slot(v)],v));
+    }
+    pages.push(p);
+   }
+   openPage(Math.max(0,state.idx));filter=state.filter;showAll=state.showAll;
+   $('ocrBlankCategory').value=state.blank;zoom=state.zoom;preview.style.width=zoom*100+'%';
+   $('ocrUploadTitle').textContent='일지 작업 복원';render();$('ocrGrid').scrollTop=state.scroll;
+  };
+ }
  updateButtons();
 })();

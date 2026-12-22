@@ -83,7 +83,7 @@ dialog{border:1px solid #d4deeb;color:#193553;border-radius:14px;padding:24px}di
 <p id="deployInfo"></p>
 <label>배포 비밀번호 <input type="password" id="deployPass" required autocomplete="new-password" placeholder="12자 이상"></label>
 <label>비밀번호 확인 <input type="password" id="deployRepeat" required autocomplete="new-password"></label>
-<p>파일을 열거나 잠금을 풀 때만 비밀번호를 확인합니다.<br>잠금 해제 후 명단 전체와 백업·엑셀 다운로드에 접근할 수 있습니다.<br>내려받은 백업·엑셀 파일은 암호화되지 않습니다.<br>비밀번호는 복구할 수 없습니다. 파일과 따로 전달하세요.<br>배포받은 PC에서 입력한 자료는 해당 브라우저에만 저장됩니다.</p>
+<p>파일을 열거나 잠금을 풀 때만 비밀번호를 확인합니다.<br>잠금 해제 후 명단 전체와 백업·엑셀 다운로드에 접근할 수 있습니다.<br>10분 미사용 시 같은 브라우저의 배포본 창이 함께 잠깁니다.<br>배포본의 백업은 암호화되며 엑셀은 암호화되지 않습니다.<br>비밀번호는 복구할 수 없습니다. 파일과 따로 전달하세요.<br>배포받은 PC에서 입력한 자료는 해당 브라우저에만 저장됩니다.</p>
 <p id="deployError" role="alert"></p>
 <div class="row"><button type="button" id="deployCancel">취소</button><button class="primary" id="deployGo">HTML 다운로드</button></div>
 </form></dialog><!--release-end--><span id="status" class="status" role="status"></span><span class="muted">개인 PC 저장</span></div></div><details id="management"><summary>설정 및 관리</summary>
@@ -104,7 +104,7 @@ dialog{border:1px solid #d4deeb;color:#193553;border-radius:14px;padding:24px}di
 <details class="extra"><summary>항목 관리 옵션</summary><button id="resetItems">기본 상벌점 항목 복구</button></details>
 </details>
 <details id="backupPanel"><summary>자료 백업 및 복원</summary>
-<div class="row"><button class="primary" id="backup">전체 자료 백업</button><button id="restoreBtn">전체 자료 복원</button><input type="file" id="restoreFile" accept=".json" hidden></div>
+<div class="row"><button class="primary" id="backup">전체 자료 백업</button><button id="restoreBtn">전체 자료 복원</button><input type="file" id="restoreFile" accept=".json,.merit" hidden></div>
 <p class="muted">학생 명단, 상벌점 항목, 입력 내역을 한 파일로 저장합니다.</p>
 <details class="extra"><summary>자동 저장본 및 이전 자료</summary>
 <div class="row"><button id="previousBackup">직전 저장본 다운로드</button><button id="dailyBackup">일일 백업 다운로드</button></div>
@@ -187,7 +187,7 @@ let data=fresh(),baseline=null,blocked=false,selected=new Set(),sortKey='date',a
 function status(t,err=false){$('status').textContent=t;$('status').classList.toggle('error',err)}
 try{baseline=localStorage.getItem(KEY);if(baseline!==null)data=validate(JSON.parse(baseline));status('개인 브라우저 저장 준비 완료')}catch(e){blocked=true;loadFailed=true;status('복원 실패 · 원본 보호 중 · 백업 버튼으로 원문 저장 가능',true)}
 function storageReady(){try{if(blocked||localStorage.getItem(KEY)!==baseline){blocked=true;return false}return true}catch(e){blocked=true;return false}}
-function save(){try{const old=localStorage.getItem(KEY);if(!storageReady())throw Error('다른 창의 자료 변경 또는 복원 오류');const next=JSON.stringify(data);if(old!==next){if(old!==null){try{if(localStorage.getItem(KEY+'-stamp')!==date()&&!loadFailed){localStorage.setItem(KEY+'-daily',old);localStorage.setItem(KEY+'-stamp',date())}}catch{}localStorage.setItem(KEY+'-previous',old);}localStorage.setItem(KEY,next);if(localStorage.getItem(KEY)!==next){blocked=true;throw Error('저장 확인 실패')}baseline=next}status('자동 저장 완료');return true}catch(e){status('자동 저장 차단 · 전체 JSON 백업 후 새로고침',true);document.dispatchEvent(new Event('merit-ocr-storage'));return false}}
+function save(){try{const old=localStorage.getItem(KEY);if(!storageReady())throw Error('다른 창의 자료 변경 또는 복원 오류');const next=JSON.stringify(data);if(old!==next){if(old!==null){try{if(localStorage.getItem(KEY+'-stamp')!==date()&&!loadFailed){localStorage.setItem(KEY+'-daily',old);localStorage.setItem(KEY+'-stamp',date())}}catch{}localStorage.setItem(KEY+'-previous',old);}localStorage.setItem(KEY,next);if(localStorage.getItem(KEY)!==next){blocked=true;throw Error('저장 확인 실패')}baseline=next}status('자동 저장 완료');return true}catch(e){status('자동 저장 차단 · 전체 자료 백업 후 새로고침',true);document.dispatchEvent(new Event('merit-ocr-storage'));return false}}
 function storeChange(change){const before=structuredClone(data),previous=new Set(selected);try{if(!storageReady())throw Error('저장 충돌 상태입니다. 기존 자료를 보호하기 위해 변경을 취소했습니다.');change();if(!save())throw Error('저장 실패 · 이번 변경을 취소했습니다. 백업 후 다시 시도하세요.')}catch(e){data=before;selected=previous;render();throw e}}
 function visible(){const q=$('search').value.trim().toLowerCase(),cl=$('classFilter').value;return data.students.filter(s=>(!cl||s.grade+'-'+s.classNum===cl)&&(!q||(idOf(s)+' '+s.name).toLowerCase().includes(q)))}
 function drawTitle(){document.title=data.title||DEFAULT_TITLE;$('schoolTitle').textContent=document.title;$('titleInput').value=document.title;$('rosterStatus').textContent=data.students.length?'명단 '+data.students.length+'명 · 항목 '+data.items.length+'개 등록됨':'명단이 비어 있습니다. 이전 설정 파일을 선택하세요.';document.dispatchEvent(new Event('merit-ocr-data'))}
@@ -217,7 +217,7 @@ $('deleteAllRecords').onclick=()=>run(()=>{const n=data.records.length;if(!n||bl
 $('deletePicked').onclick=()=>run(()=>{const list=data.records.filter(r=>picked.has(r.id));if(!list.length||list.length!==picked.size)return recTools();if(confirm('선택한 '+list.length+'건만 삭제할까요? 직전 삭제 묶음이 교체됩니다.'))removeRows(list)});
 $('recycle').onclick=()=>run(()=>{if(!data.trash?.length)return;const list=data.trash;if(list.some(r=>data.records.some(x=>x.id===r.id)))throw Error('동일 기록이 이미 있습니다.');if(confirm(list.length+'건을 복원할까요?'))changeRecords(()=>{data.records.push(...list);data.trash=[]})});
 $('previousBackup').onclick=()=>{const raw=localStorage.getItem(KEY+'-previous');if(!raw)return alert('직전 저장본이 없습니다.');downloadJSON(raw,'직전저장')};
-function downloadJSON(raw,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download=name+'_'+date()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function downloadJSON(raw,name){if(window.fileMode)raw=fileMode.encryptBackup(raw);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download=name+'_'+date()+(window.fileMode?'.merit':'.json');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('dailyBackup').onclick=()=>{const raw=localStorage.getItem(KEY+'-daily');if(!raw)return alert('일일 백업이 없습니다.');downloadJSON(raw,'일일백업')};
 $('manualDate').value=$('manualDate').max=date();
 function selectBatch(ids){picked.clear();recordPage=0;for(const id of ids)picked.add(id);drawRecords();$('recordsPanel').scrollIntoView({block:'start'})}
@@ -240,7 +240,7 @@ function manageRow(student,entry,row){
  const key=student?idOf:x=>x.code;
  const fields=student?['학번','이름']:['항목코드','항목내용','점수'];
  const vals=entry?(student?[idOf(entry),entry.name]:[entry.code,entry.desc,entry.points]):student?['','']:[{merit:'BP',demerit:'RP',offset:'GP'}[$('adminCategory').value]||'','',''];
- const tr=row||document.createElement('tr');
+ const tr=row||document.createElement('tr');tr.dataset.key=entry?key(entry):'';
  if(!row)body.append(tr);
  for(const val of vals)tr.insertCell().textContent=val;
  const actions=tr.insertCell();
@@ -354,12 +354,37 @@ $('applySelected').onclick=()=>run(()=>{if(apply([...selected])){selected.clear(
 $('applyIds').onclick=()=>run(()=>{if(apply(parseQueries($('ids').value))){$('ids').value='';$('pastePreview').textContent=''}});
 function quickApply(){run(()=>{const ids=parseQueries($('quickId').value);if(ids.length!==1)throw Error('학번 한 명을 입력하세요.');if(apply(ids,true)){$('quickId').value='';$('quickId').focus()}})}
 $('quickApply').onclick=quickApply;$('quickId').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();quickApply()}};
-$('export').onclick=async()=>{const b=$('export');b.disabled=true;try{const list=data.records.slice();if(!list.length)throw Error('내보낼 입력 내역이 없습니다.');if(list.length>65536)throw Error('하이에듀용 .xls는 한 시트에 65,536행까지 저장할 수 있습니다. 전체 JSON 백업을 먼저 저장하세요.');const XLSX=await mathkoniLoadXlsx();if(blocked||localStorage.getItem(KEY)!==baseline)throw Error('저장 자료 변경 감지 · 새로고침 후 내보내세요.');const rows=list.map(r=>[r.grade,r.classNum,r.studentNum,r.name,r.code,r.date.slice(0,10),r.memo]);const ws=XLSX.utils.aoa_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'상벌점입력내역');XLSX.writeFile(wb,date().replace(/-/g,'')+'_'+(data.title||DEFAULT_TITLE).replace(/[\\/:*?"<>|]/g,'_')+'_입력.xls',{bookType:'biff8'});storeChange(()=>{for(const r of list)r.sent=date();});drawRecords()}catch(e){status(e.message,true);alert(e.message)}finally{b.disabled=false}};
-$('backup').onclick=()=>run(()=>{if(loadFailed&&baseline===null)throw Error('기존 저장소 원문에 접근할 수 없습니다. 브라우저 저장소 권한을 확인하세요.');const raw=loadFailed?baseline:JSON.stringify(data,null,2);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download=(loadFailed?'상벌점_복원실패_원문_':'상벌점_백업_')+date()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);if(loadFailed)status('기존 저장소 원문을 그대로 백업했습니다.',true)});
+$('export').onclick=async()=>{const b=$('export');b.disabled=true;try{const list=data.records.slice();if(!list.length)throw Error('내보낼 입력 내역이 없습니다.');if(list.length>65536)throw Error('하이에듀용 .xls는 한 시트에 65,536행까지 저장할 수 있습니다. 전체 자료 백업을 먼저 저장하세요.');const XLSX=await mathkoniLoadXlsx();if(blocked||localStorage.getItem(KEY)!==baseline)throw Error('저장 자료 변경 감지 · 새로고침 후 내보내세요.');const rows=list.map(r=>[r.grade,r.classNum,r.studentNum,r.name,r.code,r.date.slice(0,10),r.memo]);const ws=XLSX.utils.aoa_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'상벌점입력내역');XLSX.writeFile(wb,date().replace(/-/g,'')+'_'+(data.title||DEFAULT_TITLE).replace(/[\\/:*?"<>|]/g,'_')+'_입력.xls',{bookType:'biff8'});storeChange(()=>{for(const r of list)r.sent=date();});drawRecords()}catch(e){status(e.message,true);alert(e.message)}finally{b.disabled=false}};
+$('backup').onclick=()=>run(()=>{if(loadFailed&&baseline===null)throw Error('기존 저장소 원문에 접근할 수 없습니다. 브라우저 저장소 권한을 확인하세요.');const raw=loadFailed?baseline:JSON.stringify(data,null,2);downloadJSON(raw,loadFailed?'상벌점_복원실패_원문':'상벌점_백업');if(loadFailed)status('기존 저장소 원문을 그대로 백업했습니다.',true)});
 $('restoreBtn').onclick=()=>$('restoreFile').click();
 $('restoreFile').onchange=async e=>{try{
  const f=e.target.files[0];if(!f)return;
- const parsed=readMeritJSON(await readMeritFile(f));
+ let parsed=readMeritJSON(await readMeritFile(f));
+ if(parsed.format==='merit-backup-v1'){
+  let plain;
+  try{
+   plain=window.fileMode?.openBackup(parsed);
+   if(plain==null){
+    const pw=await new Promise(resolve=>{
+     const dialog=document.createElement('dialog');
+     dialog.innerHTML='<form><label>백업 생성 당시 배포 비밀번호 <input type="password" autocomplete="off" required autofocus></label> <button class="primary">열기</button> <button type="button">취소</button></form>';
+     document.body.append(dialog);
+     const field=dialog.querySelector('input');
+     dialog.querySelector('form').onsubmit=e=>{e.preventDefault();dialog.close('ok')};
+     dialog.querySelector('button[type=button]').onclick=()=>dialog.close();
+     dialog.onclose=()=>{resolve(dialog.returnValue==='ok'?field.value:null);field.value='';dialog.remove()};
+     dialog.showModal();
+    });
+    if(pw===null)return;
+    const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),enc=new TextEncoder();
+    const raw=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(parsed.salt),iterations:600000},raw,{name:'AES-GCM',length:256},false,['decrypt']);
+    const [iv,cipher]=parsed.box.split('.');
+    plain=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv),additionalData:enc.encode('backup-v1')},key,bytes(cipher)));
+   }
+  }catch{throw Error('백업 비밀번호가 다르거나 파일이 손상되었습니다.')}
+  parsed=readMeritJSON(plain);
+ }
  const next=normalizeLegacy(parsed,true);
  // Old setup-only backups never contained records. Do not erase current records.
  const hasRecords=Array.isArray(parsed.records);
@@ -509,5 +534,5 @@ $('setupFile').onchange=async e=>{
 };
 function setInputMode(mode){const photo=mode==='photo';$('ocrPanel').hidden=!photo;$('manualEntry').hidden=photo;$('modePhoto').classList.toggle('active',photo);$('modeManual').classList.toggle('active',!photo);$('modePhoto').setAttribute('aria-pressed',String(photo));$('modeManual').setAttribute('aria-pressed',String(!photo));try{sessionStorage.setItem('mathkoni-merit-mode',mode)}catch(e){}}
 $('modePhoto').onclick=()=>setInputMode('photo');$('modeManual').onclick=()=>setInputMode('manual');try{setInputMode(sessionStorage.getItem('mathkoni-merit-mode')==='manual'?'manual':'photo')}catch(e){setInputMode('photo')}
-window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){blocked=true;status('다른 창 변경 · 자동저장 차단',true);document.dispatchEvent(new Event('merit-ocr-storage'))}});render();
-</script><script src="../assets/ocr/tesseract.min.js" defer></script><script src="../assets/ocr/handwriting-digits.js?v=1" defer></script><script src="../assets/merit-ocr.js?v=12" defer></script><script src="../assets/merit-distribute.js?v=3"></script></body></html>
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){if(window.fileMode&&storageReady())return;blocked=true;status('다른 창 변경 · 자동저장 차단',true);document.dispatchEvent(new Event('merit-ocr-storage'))}});render();
+</script><script src="../assets/ocr/tesseract.min.js" defer></script><script src="../assets/ocr/handwriting-digits.js?v=1" defer></script><script src="../assets/merit-ocr.js?v=13" defer></script><script src="../assets/merit-distribute.js?v=4"></script></body></html>

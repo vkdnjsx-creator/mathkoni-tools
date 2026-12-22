@@ -27,12 +27,66 @@ function unlockApp(pack){
  const el=id=>document.getElementById(id);
  const form=el('signIn'),msg=el('message'),password=el('pass');
  const prefix='merit-file-'+pack.id+'-';
+ const sign=el('signIn'),signal=prefix+'lock',idleMs=600000;
+ let active=null,draft=null,serial=0,channel,last=0,lastSent=0;
+ try{channel=new BroadcastChannel(signal)}catch{}
+ function notify(type){
+  const event={type,time:Date.now()};
+  try{channel?.postMessage(event)}catch{}
+  try{localStorage.setItem(type==='lock'?signal:signal+'-active',String(event.time))}catch{}
+ }
+ function receive({type,time}){
+  if(type==='lock'&&time>=lastOpen)lock(false);
+  if(type==='activity'&&active)last=Math.max(last,time);
+ }
+ let lastOpen=0;
+ if(channel)channel.onmessage=e=>receive(e.data);
+ addEventListener('storage',e=>{
+  if(e.key===signal||e.key===signal+'-active')receive({type:e.key===signal?'lock':'activity',time:Number(e.newValue)});
+ });
+ function checkIdle(){
+  if(!active)return;
+  try{
+   if(Number(localStorage.getItem(signal))>=lastOpen){lock(false);return}
+   last=Math.max(last,Number(localStorage.getItem(signal+'-active')));
+  }catch{}
+  if(Date.now()-last>=idleMs)lock(true);
+ }
+ function touch(){
+  if(!active)return;
+  if(Date.now()-last>=idleMs)checkIdle();
+  if(!active)return;
+  last=Date.now();if(last-lastSent>1000){lastSent=last;notify('activity')}
+ }
+ setInterval(checkIdle,1000);
+ addEventListener('focus',checkIdle);
+ document.addEventListener('visibilitychange',checkIdle);
+ addEventListener('pageshow',e=>{if(e.persisted)lock(false)});
+ function lock(broadcast){
+  serial++;
+  if(!active)return;
+  const session=active;active=null;
+  if(broadcast)notify('lock');
+  sign.hidden=false;password.value='';document.title='상벌점 단체입력 · 잠금';
+  const frame=session.frame;
+  frame.style.visibility='hidden';
+  try{
+   const state=frame.contentWindow.captureMerit?.();
+   if(state)draft=seal(session.key,'draft',JSON.stringify(state));
+   msg.textContent=draft?'잠금 해제 후 작업이 복원됩니다. 이 창을 닫지 마세요.':'잠겼습니다.';
+  }catch{msg.textContent='잠겼습니다. 미등록 작업을 복원하지 못할 수 있습니다.'}
+  finally{
+   frame.remove();session.urls.forEach(u=>URL.revokeObjectURL(u));
+   form.busy=false;password.focus();
+  }
+ }
  form.onsubmit=async e=>{
-  e.preventDefault();if(form.busy)return;form.busy=true;
+  e.preventDefault();if(form.busy)return;form.busy=true;const ticket=serial;
   msg.textContent='확인 중…';
   let key,payload;
   try{
    key=await derive(password.value,pack.salt);password.value='';
+   if(ticket!==serial){form.busy=false;msg.textContent='잠금 요청으로 열기가 취소되었습니다.';return}
    read(key,'check',pack.check);
    payload=JSON.parse(read(key,'payload',pack.body));
   }catch(err){msg.textContent='비밀번호가 맞지 않거나 파일을 열 수 없습니다.';password.value='';password.focus();form.busy=false;return}
@@ -51,14 +105,60 @@ function unlockApp(pack){
    const workerSetup='const lang='+JSON.stringify(payload.libs['eng.traineddata.gz'])+';self.fetch=async u=>{if(!String(u).includes("eng.traineddata"))throw Error("offline");const s=atob(lang),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return new Response(b)};';
    urls['worker.min.js']=js(payload.libs['tesseract-core-lstm.wasm.js']+'\n;'+workerSetup+'\n'+payload.libs['worker.min.js']);
    const src=payload.template.replace(/__LIB_([a-z0-9.-]+)__/gi,(_,n)=>urls[n]);
-   window.fileMode={store,urls,prefix};
-   document.open();document.write(src);document.close();
-  }catch(err){msg.textContent='저장소를 열 수 없습니다. 일반 브라우저 창에서 저장 권한을 확인하세요.';form.busy=false}
+   const frame=document.createElement('iframe');
+   frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:white';frame.title='상벌점 단체입력';
+   const recovered=draft?JSON.parse(read(key,'draft',draft)):null;
+   lastOpen=last=Date.now();active={frame,key,urls:Object.values(urls)};sign.hidden=true;
+   document.body.append(frame);
+   const w=frame.contentWindow,doc=frame.contentDocument;
+   doc.open();
+   w.fileMode={store,urls,prefix,draft:recovered,lock:()=>lock(true),
+    encryptBackup:raw=>JSON.stringify({format:'merit-backup-v1',salt:pack.salt,box:seal(key,'backup-v1',raw)}),
+    openBackup:obj=>obj.salt===pack.salt?read(key,'backup-v1',obj.box):null};
+   for(const type of ['pointerdown','pointermove','keydown','wheel','input','scroll'])doc.addEventListener(type,e=>{if(e.isTrusted)touch()},{capture:true,passive:true});
+   doc.write(src);doc.close();document.title=frame.title;touch();
+  }catch(err){if(active)lock(false);msg.textContent='저장소를 열 수 없습니다. 일반 브라우저 창에서 저장 권한을 확인하세요.';form.busy=false}
  };
 }
 function protect(){
- document.getElementById('lockFile').onclick=()=>location.reload();
- addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+ const el=id=>document.getElementById(id);
+ el('lockFile').onclick=()=>fileMode.lock();
+ const ids=['classFilter','search','category','itemSelect','manualDate','quickId','ids','memo','ocrDate','ocrMemo','adminSearch','adminClass','adminCategory'];
+ window.captureMerit=()=>{
+  const fields=Object.fromEntries(ids.map(k=>[k,el(k).value]));
+  const names=Array.from(selected,id=>[id,data.students.find(s=>idOf(s)===id)?.name]);
+  const edit=[];
+  for(const k of ['studentRows','itemRows']){
+   const row=el(k).querySelector('tr:has(input)');
+   if(row)edit.push([k,row.dataset.key,Array.from(row.querySelectorAll('input'),n=>n.value)]);
+  }
+  return {memoOpen:el('ocrMemo').closest('details').open,fields,names,edit,manual:!el('manualEntry').hidden,checked:[...picked],panels:[...document.querySelectorAll('details[open][id]')].map(n=>n.id),top:scrollY,ocr:window.captureSheet?.()};
+ };
+ addEventListener('load',async()=>{
+  const state=fileMode.draft;
+  if(!state)return;
+  try{
+   for(const [id,v] of Object.entries(state.fields))if(el(id))el(id).value=v;
+   for(const [id,name] of state.names)if(data.students.some(s=>idOf(s)===id&&s.name===name))selected.add(id);
+   for(const id of state.checked)if(data.records.some(r=>r.id===id))picked.add(id);
+   drawStudents();drawItems();el('itemSelect').value=state.fields.itemSelect;drawRecords();
+   setInputMode(state.manual?'manual':'photo');
+   el('ocrMemo').closest('details').open=state.memoOpen;
+   for(const k of state.panels)if(el(k))el(k).open=true;
+   drawAdminItems();el('adminClass').value=state.fields.adminClass;
+   if(el('rosterSettings').open)drawRoster12();
+   for(const [k,key,values] of state.edit){
+    const tr=[...el(k).rows].find(r=>r.dataset.key===key);
+    if(key&&tr)tr.querySelector('button').click();
+    else if(!key)el(k==='studentRows'?'newStudent':'newItem').click();
+    el(k).querySelectorAll('input').forEach((n,i)=>n.value=values[i]);
+   }
+   if(state.ocr)await window.resumeSheet(state.ocr);
+   scrollTo(0,state.top);
+   status('작업 복원 완료 · 미등록 내용 확인');
+  }catch{status('일부 작업 복원 실패 · 입력 내용을 확인하세요.',true)}
+  finally{fileMode.draft=null}
+ });
 }
 const dialog=by('deployDialog');
 by('deployOpen').onclick=()=>{
@@ -97,8 +197,8 @@ by('deployForm').onsubmit=async e=>{
    .replaceAll("base+'tesseract-core-lstm.wasm.js'","fileMode.urls['worker.min.js']")
    .replace("import('./merit-pdf/pdf.min.mjs')","import(fileMode.urls['pdf.min.mjs'])")
    .replace("new URL('../assets/merit-pdf/pdf.worker.min.mjs',location.href).href","fileMode.urls['pdf.worker.min.mjs']");
-  const checkUI='<button type="button" id="lockFile">잠금</button>';
-  const template=html.replace(/<script src="\.\.\/assets\/entry-lock[\s\S]*?<title>/,'<title>')
+  const checkUI='<button type="button" id="lockFile" title="10분 미사용 시 같은 브라우저에서 이 배포본의 모든 창이 잠깁니다.">잠금</button>';
+  const template=html.replace('학생 명단, 상벌점 항목, 입력 내역을 한 파일로 저장합니다.','전체·직전·일일 백업은 배포 비밀번호로 암호화됩니다. 엑셀 파일은 암호화되지 않습니다.').replace(/<script src="\.\.\/assets\/entry-lock[\s\S]*?<title>/,'<title>')
    .replace(/<!--release-start-->[\s\S]*?<!--release-end-->/,checkUI)
    .replace(/<script src="\.\.\/assets\/merit-distribute[^>]*><\/script>/,'')
    .replace(/<script src="\.\.\/assets\/xlsx-loader[^>]*><\/script>/,'<script src="__LIB_xlsx.full.min.js__"></script><script>window.mathkoniLoadXlsx=async()=>window.XLSX</script>')

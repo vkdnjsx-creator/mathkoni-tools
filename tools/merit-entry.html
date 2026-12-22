@@ -31,14 +31,13 @@
  <a href="#recordsPanel" class="entry-record-link">입력 내역으로 ↓</a>
 </nav>
 <section id="ocrPanel" aria-labelledby="ocrHeading">
- <div class="ocr-heading"><div><h2 id="ocrHeading">등교맞이 일지 사진 자동 인식</h2><p class="ocr-note">사진에서 학번·벌점 항목을 읽어 학생 명단과 대조합니다. 사진은 외부로 전송되지 않습니다.</p></div><button type="button" id="ocrRoster"></button></div>
+ <div class="ocr-heading"><div><h2 id="ocrHeading">등교맞이 일지 사진 자동 인식</h2><p class="ocr-note">항목별로 학번·성명이 나뉜 신규 일지(25행)만 인식합니다. 사진은 외부로 전송되지 않습니다.</p></div><button type="button" id="ocrRoster"></button></div>
  <div class="ocr-input-row"><div id="ocrUpload" class="ocr-upload">
   <div><strong id="ocrUploadTitle">일지 사진을 놓거나 선택하세요 · 최대 5장</strong><span id="ocrFilename">JPG · PNG · WEBP / Ctrl+V로 이미지 붙여넣기</span></div>
   <button id="ocrPick" class="primary" type="button">사진 선택</button><input multiple id="ocrFile" type="file" accept="image/*" hidden>
  </div>
  <div class="ocr-topbar">
   <label class="ocr-field">일지 날짜 <input type="date" id="ocrDate" required></label><button id="ocrToday" type="button">오늘</button>
-  <label class="ocr-field ocr-layout-field">양식 <select id="ocrLayout"><option value="auto">자동 감지</option><option value="columns">새 항목별 양식</option><option value="class">기존 학반별 양식</option></select></label>
   <details class="ocr-memo"><summary>메모 추가</summary><input id="ocrMemo" type="text" placeholder="전체 등록 기록에 적용"></details>
   <button id="ocrClear" class="danger" disabled hidden>사진 지우기</button>
  </div></div>
@@ -251,4 +250,4 @@ $('configExport').onclick=()=>{const a=document.createElement('a');a.href=URL.cr
 function setInputMode(mode){const photo=mode==='photo';$('ocrPanel').hidden=!photo;$('manualEntry').hidden=photo;$('modePhoto').classList.toggle('active',photo);$('modeManual').classList.toggle('active',!photo);$('modePhoto').setAttribute('aria-pressed',String(photo));$('modeManual').setAttribute('aria-pressed',String(!photo));try{sessionStorage.setItem('mathkoni-merit-mode',mode)}catch(e){}}
 $('modePhoto').onclick=()=>setInputMode('photo');$('modeManual').onclick=()=>setInputMode('manual');try{setInputMode(sessionStorage.getItem('mathkoni-merit-mode')==='manual'?'manual':'photo')}catch(e){setInputMode('photo')}
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){blocked=true;status('다른 창 변경 · 자동저장 차단',true);document.dispatchEvent(new Event('merit-ocr-storage'))}});render();
-</script><script src="../assets/ocr/tesseract.min.js" defer></script><script src="../assets/ocr/handwriting-digits.js?v=1" defer></script><script src="../assets/merit-ocr.js?v=7" defer></script></body></html>
+</script><script src="../assets/ocr/tesseract.min.js" defer></script><script src="../assets/ocr/handwriting-digits.js?v=1" defer></script><script src="../assets/merit-ocr.js?v=8" defer></script></body></html>

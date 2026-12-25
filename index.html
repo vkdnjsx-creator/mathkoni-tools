@@ -47,6 +47,7 @@ layout: null
 {% if file.basename == 'merit-entry' %}{% assign title = '상벌점 단체입력' %}{% assign description = '개인 PC 명단 등록 · 상벌점 일괄 입력' %}{% endif %}
 {% if file.basename == 'document-pdf' %}{% assign title = '문서 PDF 통합' %}{% assign description = 'HWP·HWPX·ODT·이미지 PDF 변환 · PC 연동 · PDF 병합' %}{% endif %}
 {% if file.basename == 'neis-attendance' %}{% assign title = '나이스 출결 자동정리' %}{% assign description = '주간 PDF 출석부 · 결석 및 출석인정 · 자동저장' %}{% endif %}
+{% if file.basename == 'geometry-exam-maker' %}{% assign title = '수학 시험 도형 제작기' %}{% assign description = '시험지용 도형·그래프 제작 · 수식·각도·길이 편집 · PNG·SVG 저장' %}{% endif %}
 {% if file.basename == 'data-manager' %}{% assign title = '통합 데이터 관리' %}{% assign description = '개인 브라우저 자료 전체 백업 · 선택 복원' %}{% endif %}
 <a href="#tool={{ file.path | uri_escape }}" data-path="{{ file.path | escape }}" data-url="{{ file.path | relative_url | uri_escape | escape }}?v={{ file.modified_time | date: '%s' }}-opt1" data-description="{{ description | escape }}"><span class="mark">▤</span><span class="name">{{ title | escape }}</span></a>
 {% endif %}

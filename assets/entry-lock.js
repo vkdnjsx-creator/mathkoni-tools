@@ -2,9 +2,9 @@
 (function(g){
 'use strict';
 const KEY='mathkoni-entry-session-v1';
-const TOKEN='69f34229488d7d9aa206591f841a19adcb256b2924a99a47';
-const SALT='04cf7aaaa90b23ae08b51de76dcb6a7b';
-const HASH='e254cab4fc24421acb5ae67bfdc56b247075dcb0d7e54e3d83225d81060aa99b';
+const TOKEN='1959658ad5b5125ad624b1f1df628fc62aaf43c46906779e';
+const SALT='0198b64a19432a01e1c2f7a7e550dd45';
+const HASH='af8816fe30587a5b17718c32a7f0f6d7cecc8ea105c8896624a5335c5ddfb866';
 const fromHex=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16));
 const toHex=a=>Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');
 const PREF='mathkoni-entry-password-v1';
